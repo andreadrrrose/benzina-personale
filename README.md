@@ -33,7 +33,7 @@ tutta l'Italia.
   (JSON leggero, province TV, VE, PD, VI, BL, PN, UD) dall'URL raw del repo.
   La configurazione principale è `MODELLO` in testa allo script, con il
   nome esatto del modello scelto sul sito: il widget contiene lo stesso
-  database di 52 modelli e ricava da solo carburanti e litri del
+  database di 57 modelli e ricava da solo carburanti e litri del
   serbatoio. Sito e Scriptable sono app separate e non condividono le
   impostazioni (il sito salva in `localStorage` nel browser), quindi il
   nome del modello va scritto una volta anche nello script; dopo la
@@ -42,7 +42,7 @@ tutta l'Italia.
   su un rifornimento abituale invece che sul pieno; se `MODELLO` è vuoto
   o non viene trovato, il widget usa la configurazione manuale `FUELS`
   (default generico benzina+GPL) e segnala l'avviso.
-- **La tua auto**: ricerca modello da un database locale di 52 modelli
+- **La tua auto**: ricerca modello da un database locale di 57 modelli
   diffusi in Italia (incluse versioni bi-fuel GPL/metano): la selezione
   imposta carburanti e capacità serbatoi da schede tecniche pubbliche,
   con valori stimati segnati come "stima" e sempre correggibili a mano.

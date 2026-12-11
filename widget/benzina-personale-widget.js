@@ -57,7 +57,7 @@ const FUELS = [
 const RADIUS_KM = 15;
 // ==========================================================================
 
-// Database modelli: stesso elenco del sito (52 modelli diffusi in Italia).
+// Database modelli: stesso elenco del sito (57 modelli diffusi in Italia).
 // [nome, [[carburante, capacita serbatoio],...], stima?]
 // Capacita GPL = litri utilizzabili, metano in kg. Fonti e note nel sito.
 const CAR_MODELS=[
@@ -90,7 +90,12 @@ const CAR_MODELS=[
  ['Toyota Aygo X benzina',[['benzina',35]]],
  ['Citroën C3 benzina',[['benzina',45]],1],
  ['Peugeot 208 benzina',[['benzina',44]],1],
+ ['Peugeot 208 1.5 BlueHDi diesel (2019+)',[['gasolio',41]]],
+ ['Peugeot 208 1.6 BlueHDi diesel (fino al 2019)',[['gasolio',50]]],
  ['Opel Corsa benzina',[['benzina',44]],1],
+ ['Opel Corsa 1.4 GPL-Tech (2015-2019)',[['benzina',45],['gpl',31]],1],
+ ['Opel Corsa 1.2 GPL-Tech (fino al 2014)',[['benzina',45],['gpl',33.6]],1],
+ ['Opel Corsa F 1.2 GPL conversione (2019+)',[['benzina',44],['gpl',33.6]],1],
  ['Opel Mokka benzina/diesel',[['benzina',44]],1],
  ['Opel Astra benzina/diesel',[['benzina',52]],1],
  ['Hyundai i10 benzina',[['benzina',36]],1],

@@ -350,6 +350,12 @@ const CAR_PRESETS={
 // 500L 50+38,4 GPL / 14 kg metano), alVolante (Ypsilon 40, Captur 48 benzina).
 // Altri valori: capacita tipiche di listino; est=1 dove il valore GPL utilizzabile
 // e' stimato all'80% del nominale o varia per anno/allestimento.
+// Aggiunte 2026-12-11 (auto di Andrea e ragazza): auto-data.net Corsa E 1.4 GPL
+// serbatoio benzina 45 l, GPL utile ~31 l da scheda rivenditore (stima, nominale
+// ~39-42 l); Corsa D 1.2 GPL-Tech benzina 45 l, bombola ~42 l lordi = 33,6 utili
+// (stima 80%); Corsa F nessuna GPL di fabbrica, conversione BRC 42 lordi/33,6 netti
+// (brc.it), benzina 44 l. Peugeot 208 diesel: alVolante/AutoScout24 1.5 BlueHDi
+// 2019+ serbatoio 41 l, 1.6 BlueHDi fino al 2019 serbatoio 50 l.
 const CAR_MODELS=[
  ['Fiat Panda 1.2 EasyPower GPL','piccola',[['benzina',37],['gpl',30.5]]],
  ['Fiat Panda benzina','piccola',[['benzina',37]]],
@@ -380,7 +386,12 @@ const CAR_MODELS=[
  ['Toyota Aygo X benzina','piccola',[['benzina',35]]],
  ['Citroën C3 benzina','piccola',[['benzina',45]],1],
  ['Peugeot 208 benzina','piccola',[['benzina',44]],1],
+ ['Peugeot 208 1.5 BlueHDi diesel (2019+)','piccola',[['gasolio',41]]],
+ ['Peugeot 208 1.6 BlueHDi diesel (fino al 2019)','piccola',[['gasolio',50]]],
  ['Opel Corsa benzina','piccola',[['benzina',44]],1],
+ ['Opel Corsa 1.4 GPL-Tech (2015-2019)','piccola',[['benzina',45],['gpl',31]],1],
+ ['Opel Corsa 1.2 GPL-Tech (fino al 2014)','piccola',[['benzina',45],['gpl',33.6]],1],
+ ['Opel Corsa F 1.2 GPL conversione (2019+)','piccola',[['benzina',44],['gpl',33.6]],1],
  ['Opel Mokka benzina/diesel','suv',[['benzina',44]],1],
  ['Opel Astra benzina/diesel','media',[['benzina',52]],1],
  ['Hyundai i10 benzina','piccola',[['benzina',36]],1],
