@@ -129,7 +129,13 @@ Nome repo consigliato, neutro: **`benzina-personale`**
    Per condividerlo con ragazza e amici: manda il file, ognuno cambia
    solo comune di riserva e modello (comune nelle province coperte dal
    JSON leggero). Con la localizzazione automatica attiva, il widget si
-   adatta a dove si trova il telefono entro le province coperte.
+   adatta a dove si trova il telefono entro le province coperte: la
+   posizione è chiesta con accuratezza permissiva (1 km, con un retry a
+   3 km) e due tentativi da 10 secondi, perché il GPS preciso in casa o
+   in widget spesso non risponde in tempo anche con il permesso concesso
+   ("Mentre usi l'app o i widget" + posizione esatta). Se la posizione
+   non arriva, il widget ripiega sul comune HOME dichiarando il motivo
+   (timeout, permesso negato o errore) senza mostrare coordinate.
 
 ## Riusarlo per un altro comune
 

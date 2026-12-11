@@ -29,7 +29,10 @@
 // posizione non e' disponibile o e' fuori dalle province coperte dai dati
 // leggeri (TV, VE, PD, VI, BL, PN, UD), il widget ripiega automaticamente
 // sul comune HOME qui sotto, senza bloccarsi, e dichiara nel widget quale
-// riferimento sta usando. Le coordinate restano sul telefono: servono solo
+// riferimento sta usando. La posizione e' chiesta con accuratezza
+// permissiva (1 km, retry a 3 km): basta per i distributori entro 15 km
+// ed evita i fallimenti tipici del GPS preciso in casa o in widget.
+// Le coordinate restano sul telefono: servono solo
 // a calcolare le distanze in locale e non vengono inviate a nessun server;
 // l'unica rete usata e' il download dei prezzi gia' esistente.
 // Metti false per usare sempre e solo il comune HOME.
@@ -216,24 +219,90 @@ function errorWidget(w, msg) {
 }
 
 
-async function currentPosition() {
-  if (!LOCALIZZAZIONE_AUTOMATICA) return null;
-  if (typeof Location === "undefined" || !Location.current) return null;
+// Diagnostica posizione: mai coordinate nella nota, solo tipo di problema
+// e, per gli errori, un messaggio breve ripulito da numeri e URL.
+function sanitizePositionError(e) {
+  let msg = String((e && e.message) || e || "errore sconosciuto");
+  msg = msg.replace(/https?:\/\/\S+/gi, "")
+    .replace(/-?\d+[.,]\d+/g, "…")
+    .replace(/\s+/g, " ").trim().slice(0, 80);
+  return msg || "errore sconosciuto";
+}
+
+function positionFailureNote(failure) {
+  if (!failure) return "Posizione non disponibile: uso il comune impostato.";
+  if (failure.kind === "timeout") {
+    return "Posizione non arrivata in tempo (2 tentativi): uso il comune impostato. Riprova eseguendo lo script in Scriptable.";
+  }
+  if (failure.kind === "permission") {
+    return "Permesso posizione negato a Scriptable: uso il comune impostato. Controlla Impostazioni iOS > Scriptable > Posizione.";
+  }
+  return `Posizione non disponibile (${failure.detail}): uso il comune impostato.`;
+}
+
+// Un tentativo di posizione con accuratezza dichiarata e timeout proprio.
+// Accuratezza volutamente permissiva (1 km, poi 3 km al retry): per
+// scegliere il distributore entro 15 km non serve il GPS preciso, e
+// chiedere 100 metri in casa o in widget fa spesso fallire o tardare
+// la risposta anche con permesso concesso.
+async function positionAttempt(setAccuracy, timeoutMs) {
+  if (typeof setAccuracy === "function") {
+    try { setAccuracy(); } catch (e) { /* accuratezza non impostabile: si prova lo stesso */ }
+  }
+  let timer = null;
   try {
-    if (Location.setAccuracyToHundredMeters) Location.setAccuracyToHundredMeters();
     const pos = await Promise.race([
       Location.current(),
-      new Promise((_, reject) => setTimeout(() => reject(new Error("timeout posizione")), 8000)),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          const err = new Error("timeout posizione");
+          err.isPositionTimeout = true;
+          reject(err);
+        }, timeoutMs);
+      }),
     ]);
     const lat = pos && (pos.latitude != null ? pos.latitude : pos.lat);
     const lon = pos && (pos.longitude != null ? pos.longitude : pos.lon);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
-    return { lat, lon };
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      return { ok: false, kind: "error", detail: "coordinate non valide" };
+    }
+    return { ok: true, lat, lon };
   } catch (e) {
-    // Permesso negato, posizione spenta o timeout: nessun errore bloccante,
-    // si ripiega sul comune HOME.
-    return null;
+    if (e && e.isPositionTimeout) return { ok: false, kind: "timeout", detail: null };
+    const detail = sanitizePositionError(e);
+    const kind = /denied|not authorized|permission|permesso|negat/i.test(detail)
+      ? "permission" : "error";
+    return { ok: false, kind, detail };
+  } finally {
+    if (timer) clearTimeout(timer);
   }
+}
+
+// Ritorna { ok: true, lat, lon } oppure { ok: false, kind, detail }.
+// Due tentativi al massimo, 10 secondi ciascuno: abbastanza per un fix
+// lento, senza tenere il widget bloccato oltre il ragionevole.
+async function currentPosition() {
+  if (!LOCALIZZAZIONE_AUTOMATICA) return { ok: false, kind: "off", detail: null };
+  if (typeof Location === "undefined" || typeof Location.current !== "function") {
+    return { ok: false, kind: "error", detail: "API posizione non disponibile" };
+  }
+  const attempts = [
+    typeof Location.setAccuracyToKilometer === "function"
+      ? () => Location.setAccuracyToKilometer() : null,
+    typeof Location.setAccuracyToThreeKilometers === "function"
+      ? () => Location.setAccuracyToThreeKilometers() : null,
+  ];
+  let failure = null;
+  for (const setAccuracy of attempts) {
+    const result = await positionAttempt(setAccuracy, 10000);
+    if (result.ok) return result;
+    failure = result;
+    // Permesso negato: il secondo tentativo darebbe lo stesso esito.
+    if (failure.kind === "permission") break;
+  }
+  console.warn("Posizione non disponibile:", failure && failure.kind,
+    (failure && failure.detail) || "");
+  return failure || { ok: false, kind: "error", detail: "errore sconosciuto" };
 }
 
 function homeReference(data) {
@@ -258,6 +327,9 @@ function poolsFor(data, ref) {
 }
 
 async function buildWidget() {
+  // Posizione e download dati in parallelo: il fix GPS lento non si
+  // somma all'attesa della rete.
+  const positionPromise = currentPosition();
   let data;
   try {
     const req = new Request(DATA_URL);
@@ -275,8 +347,8 @@ async function buildWidget() {
   const home = homeReference(data);
   let ref = home;
   let pools = home ? poolsFor(data, home) : null;
-  const gps = await currentPosition();
-  if (gps) {
+  const gps = await positionPromise;
+  if (gps && gps.ok) {
     const gpsRef = { lat: gps.lat, lon: gps.lon, place: "te", provincia: null, source: "gps", note: null };
     const gpsPools = poolsFor(data, gpsRef);
     if (gpsPools.some(pool => pool.length > 0)) {
@@ -288,7 +360,7 @@ async function buildWidget() {
       return errorWidget(baseWidget(null), `Posizione fuori dall'area coperta dai dati widget (province: ${(data.province || []).join(", ")}) e comune HOME non coperto.`);
     }
   } else if (LOCALIZZAZIONE_AUTOMATICA && home) {
-    ref = { ...home, note: "Posizione non disponibile o permesso negato: uso il comune impostato." };
+    ref = { ...home, note: positionFailureNote(gps) };
   }
   if (!ref) {
     return errorWidget(baseWidget(null), `Comune ${HOME.comune} (${HOME.provincia}) non coperto dal JSON leggero (province: ${(data.province || []).join(", ")}).`);
