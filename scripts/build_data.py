@@ -39,6 +39,14 @@ FUELS = {"Benzina": "benzina", "Gasolio": "gasolio", "GPL": "gpl", "Metano": "me
 PRICE_RANGE = {"benzina": (1.0, 3.0), "gasolio": (1.0, 3.0), "gpl": (0.3, 1.5), "metano": (0.5, 3.5)}
 # Prezzi comunicati da oltre N giorni prima dell'estrazione: esclusi dal sito.
 MAX_PRICE_AGE_DAYS = 30
+# Filtro anomalie: i prezzi MIMIT sono autodichiarati e alcuni gestori
+# comunicano valori errati (es. gasolio self 1,198 EUR/l a Castelfranco
+# Veneto l'11/12/2026, ~45% sotto la mediana provinciale). Un prezzo piu'
+# basso della mediana provinciale (nazionale se la provincia ha <10 prezzi
+# per quel carburante/modalita') oltre la soglia e' escluso: nessuno sconto
+# reale su benzina/gasolio supera il 20% sotto mediana, GPL e metano hanno
+# dispersione maggiore. Soglie calibrate sulla distribuzione 10/12/2026.
+ANOMALY_BELOW_MEDIAN = {"benzina": 0.20, "gasolio": 0.20, "gpl": 0.25, "metano": 0.30}
 
 # Sigla provincia -> regione (per le statistiche regionali).
 REGION = {}
@@ -161,6 +169,32 @@ def main():
         stats["prezzi_tenuti"] += 1
 
     active = [s for s in stations.values() if s["prezzi"]]
+
+    # --- filtro prezzi anomali vs mediana provinciale/nazionale ---
+    prov_vals, nat_vals = defaultdict(list), defaultdict(list)
+    for s in active:
+        for k, v in s["prezzi"].items():
+            prov_vals[(s["provincia"], k)].append(v["prezzo"])
+            nat_vals[k].append(v["prezzo"])
+    prov_med = {k: statistics.median(v) for k, v in prov_vals.items() if len(v) >= 10}
+    nat_med = {k: statistics.median(v) for k, v in nat_vals.items()}
+    anomaly_examples = []
+    for s in active:
+        for k in list(s["prezzi"]):
+            fuel = k.rsplit("_", 1)[0]
+            med = prov_med.get((s["provincia"], k), nat_med[k])
+            price = s["prezzi"][k]["prezzo"]
+            if price < med * (1 - ANOMALY_BELOW_MEDIAN[fuel]):
+                stats["esclusi_prezzo_anomalo_mediana"] += 1
+                stats[f"anomali_{k}"] += 1
+                if len(anomaly_examples) < 10:
+                    anomaly_examples.append(
+                        f"{s['bandiera']} {s['comune']} ({s['provincia']}) {k} {price} vs mediana {med:.3f}")
+                del s["prezzi"][k]
+    active = [s for s in active if s["prezzi"]]
+    print(f"Prezzi anomali esclusi (sotto mediana): {stats['esclusi_prezzo_anomalo_mediana']}")
+    for ex in anomaly_examples:
+        print("  anomalo:", ex)
     print(f"Impianti anagrafica: {len(stations)} (coordinate valide: {coords_ok})")
     print(f"Prezzi grezzi: {len(prices_raw)} | tenuti: {stats['prezzi_tenuti']} | impianti con prezzi: {len(active)}")
     print("Esclusioni:", dict(stats))
@@ -226,6 +260,9 @@ def main():
             "carburanti": "solo Benzina, Gasolio, GPL, Metano standard; speciali esclusi",
             "intervalli_prezzo": PRICE_RANGE,
             "eta_massima_prezzo_giorni": MAX_PRICE_AGE_DAYS,
+            "anomalie_sotto_mediana": {k: f"esclusi se oltre {int(v*100)}% sotto la mediana provinciale"
+                                       for k, v in ANOMALY_BELOW_MEDIAN.items()},
+            "prezzi_anomali_esclusi": stats["esclusi_prezzo_anomalo_mediana"],
         },
     }
     (SITE_DATA / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -317,7 +317,7 @@ footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
   <a href="http://www.dati.gov.it/iodl/2.0/">IODL 2.0</a> —
   <a href="https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti">pagina del dataset</a>.
   I prezzi sono autodichiarati dai gestori e si riferiscono alle ore 8:00 della data di estrazione indicata in alto;
-  possono differire dal prezzo praticato al momento del rifornimento. Metano in €/kg, altri carburanti in €/litro.
+  possono differire dal prezzo praticato al momento del rifornimento. I prezzi anomali, troppo sotto la mediana provinciale per essere credibili, sono esclusi dalla pipeline. Metano in €/kg, altri carburanti in €/litro.
   Strumento a uso personale, non un servizio pubblico né commerciale. Pagina non indicizzata (noindex).
 </footer>
 <script>
@@ -544,7 +544,7 @@ function renderNational(){
  $('#national').innerHTML=Object.keys(labels).map(f=>{const s=stats.nazionale[f+'_'+mode];
   const unit=f==='metano'?'€/kg':'€/l';
   return `<div class="stat"><span>${labels[f]} ${mode} · media Italia</span><b>${s?fmt(s.media)+' '+unit:'—'}</b><span>${s?`min ${fmt(s.min)} · max ${fmt(s.max)} · ${s.n.toLocaleString('it-IT')} prezzi`:''}</span></div>`;}).join('');
- $('#national-note').textContent='Medie calcolate sui prezzi standard tenuti dalla pipeline: speciali di bandiera e prezzi vecchi o anomali esclusi.';
+ $('#national-note').textContent='Medie calcolate sui prezzi standard tenuti dalla pipeline: speciali di bandiera, prezzi vecchi e prezzi anomali (oltre il 20% sotto la mediana provinciale per benzina/gasolio) esclusi.';
 }
 const q=$('#q'),sug=$('#suggest');
 q.addEventListener('input',()=>{

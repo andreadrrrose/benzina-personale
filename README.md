@@ -87,6 +87,11 @@ tutta l'Italia.
   di bandiera sono esclusi. Metano in €/kg, altri carburanti in €/litro.
 - Prezzi comunicati da oltre 30 giorni prima dell'estrazione e prezzi
   fuori intervallo di sanità sono esclusi dalla pipeline.
+- **Prezzi anomali esclusi**: alcuni gestori comunicano valori errati
+  (es. gasolio self a 1,198 €/l a Castelfranco Veneto, ~45% sotto la
+  mediana provinciale). La pipeline esclude i prezzi oltre il 20% sotto
+  la mediana provinciale per benzina/gasolio (25% GPL, 30% metano):
+  66 prezzi esclusi nell'estrazione del 10/12/2026.
 - Il repo è pubblico perché sito e widget devono leggere i JSON via URL
   raw senza token. Nel repo ci sono solo codice e dati open MIMIT: nessun
   dato personale. Anche il link del sito Netlify è pubblico per chi lo

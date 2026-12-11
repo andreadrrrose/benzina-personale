@@ -9,7 +9,7 @@
  "impianti_anagrafica": 23967,
  "impianti_con_coordinate": 23959,
  "righe_anagrafica_riparate": 116,
- "impianti_con_prezzi": 21490,
+ "impianti_con_prezzi": 21486,
  "prezzi_grezzi": 92787,
  "prezzi_tenuti": 73826,
  "esclusioni": {
@@ -17,7 +17,15 @@
   "esclusi_carburante_speciale": 18473,
   "esclusi_prezzo_vecchio": 359,
   "esclusi_senza_anagrafica": 120,
-  "esclusi_prezzo_anomalo": 9
+  "esclusi_prezzo_anomalo": 9,
+  "esclusi_prezzo_anomalo_mediana": 66,
+  "anomali_gasolio_self": 27,
+  "anomali_metano_servito": 11,
+  "anomali_gasolio_servito": 21,
+  "anomali_gpl_servito": 1,
+  "anomali_metano_self": 1,
+  "anomali_benzina_servito": 3,
+  "anomali_benzina_self": 2
  },
  "criteri_pulizia": {
   "carburanti": "solo Benzina, Gasolio, GPL, Metano standard; speciali esclusi",
@@ -39,6 +47,13 @@
     3.5
    ]
   },
-  "eta_massima_prezzo_giorni": 30
+  "eta_massima_prezzo_giorni": 30,
+  "anomalie_sotto_mediana": {
+   "benzina": "esclusi se oltre 20% sotto la mediana provinciale",
+   "gasolio": "esclusi se oltre 20% sotto la mediana provinciale",
+   "gpl": "esclusi se oltre 25% sotto la mediana provinciale",
+   "metano": "esclusi se oltre 30% sotto la mediana provinciale"
+  },
+  "prezzi_anomali_esclusi": 66
  }
 }
