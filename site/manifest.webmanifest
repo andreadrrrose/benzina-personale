@@ -1,0 +1,17 @@
+{
+  "name": "Benzina personale — Benzina più economica vicino a te",
+  "short_name": "Benzina",
+  "description": "Strumento personale: distributori più economici per comune dai dati aperti MIMIT Osservaprezzi carburanti.",
+  "lang": "it",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070b12",
+  "theme_color": "#070b12",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

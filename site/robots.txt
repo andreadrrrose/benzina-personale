@@ -1,0 +1,3 @@
+# Strumento a uso personale: non indicizzare.
+User-agent: *
+Disallow: /

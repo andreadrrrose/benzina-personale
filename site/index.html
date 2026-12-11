@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benzina personale — Benzina più economica vicino a te</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="description" content="Strumento personale, non un servizio pubblico: distributori più economici per comune dai dati aperti MIMIT Osservaprezzi carburanti.">
+<meta name="theme-color" content="#070b12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Benzina">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{
+  --bg:#070b12; --bg2:#0b1220; --surface:#0e1622; --surface2:#121e2e; --surface3:#16263a;
+  --ink:#f4f7fb; --muted:#a7b4c6; --faint:#7e8da1; --line:rgba(148,178,219,.16);
+  --lime:#b8f135; --lime-ink:#16240a; --lime-soft:rgba(184,241,53,.13);
+  --amber:#ffb224; --red:#ff8a7a; --radius:22px;
+  --shadow:0 18px 50px rgba(0,0,0,.42);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:
+  radial-gradient(900px 480px at 85% -10%,rgba(184,241,53,.10),transparent 60%),
+  radial-gradient(800px 520px at -10% 0%,rgba(45,116,255,.13),transparent 55%),
+  linear-gradient(180deg,var(--bg2),var(--bg) 420px);
+  color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+a{color:var(--lime)}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px;border-radius:8px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+.topbar{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);background:rgba(7,11,18,.78);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;gap:12px;padding:12px 0}
+.logo{display:flex;align-items:center;gap:11px;font-weight:850;font-size:1.28rem;letter-spacing:-.03em}
+.logo-mark{width:40px;height:40px;border-radius:13px;background:linear-gradient(145deg,var(--lime),#7ed321);
+  display:grid;place-items:center;box-shadow:0 8px 24px rgba(184,241,53,.28);flex:none}
+.logo .furbo{color:var(--lime)}
+.topnav{margin-left:auto;display:flex;gap:6px}
+.topnav a{color:var(--muted);text-decoration:none;font-weight:650;font-size:.94rem;padding:9px 13px;border-radius:999px}
+.topnav a:hover{background:var(--surface2);color:var(--ink)}
+.trust-chip{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.84rem;font-weight:600;
+  border:1px solid var(--line);background:rgba(18,30,46,.72);padding:8px 12px;border-radius:999px;white-space:nowrap}
+.trust-chip .dot{width:8px;height:8px;border-radius:50%;background:var(--lime);flex:none}
+.hero{padding:42px 0 8px}
+.eyebrow{color:var(--lime);font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:.76rem;margin:0 0 12px}
+h1{margin:0;font-size:clamp(2.35rem,6vw,4.4rem);line-height:.98;letter-spacing:-.045em;max-width:760px}
+h1 .hl{color:var(--lime)}
+.lead{color:var(--muted);font-size:clamp(1.02rem,2vw,1.22rem);line-height:1.55;max-width:680px;margin:16px 0 0}
+.trustline{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.trustline span{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:rgba(14,22,34,.82);
+  color:#dbe6f4;border-radius:999px;padding:8px 12px;font-size:.86rem;font-weight:650}
+.trustline svg{flex:none}
+main{padding:22px 0 110px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:18px;align-items:start}
+.col{display:grid;gap:18px;min-width:0}
+.card{background:linear-gradient(180deg,var(--surface2),var(--surface));border:1px solid var(--line);
+  border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 6px;font-size:1.28rem;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.card h2 svg{color:var(--lime);flex:none}
+.sub{color:var(--muted);line-height:1.55;margin:0 0 16px;font-size:.95rem}
+label{font-size:.84rem;font-weight:750;color:var(--muted);display:block;margin-bottom:7px;letter-spacing:.01em}
+.searchbox{position:relative}
+.searchbox svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+input[type=search]{width:100%;padding:17px 16px 17px 50px;font-size:1.12rem;font-weight:650;color:var(--ink);
+  background:#0a111d;border:1.5px solid var(--line);border-radius:16px;outline:none}
+input[type=search]::placeholder{color:var(--faint);font-weight:500}
+input[type=search]:focus{border-color:var(--lime);box-shadow:0 0 0 4px rgba(184,241,53,.16)}
+.suggest{list-style:none;margin:8px 0 0;padding:6px;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:none;background:#0a111d}
+.suggest li{padding:12px 13px;cursor:pointer;border-radius:11px;min-height:48px}
+.suggest li:hover,.suggest li.sel{background:var(--surface3)}
+.suggest small{color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.seg{display:flex;background:#0a111d;border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:10px 16px;border-radius:999px;font-size:.96rem;cursor:pointer;
+  font-weight:750;color:var(--muted);min-height:44px;transition:background .18s,color .18s,transform .18s}
+.seg button:hover{color:var(--ink)}
+.seg button:active{transform:scale(.97)}
+.seg button.on{background:var(--lime);color:var(--lime-ink)}
+.hero-price{display:grid;grid-template-columns:1.25fr .75fr;gap:14px}
+.bento{background:#0a111d;border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}
+.bento .k{color:var(--muted);font-size:.82rem;font-weight:750;text-transform:uppercase;letter-spacing:.09em}
+.big-price{font-size:clamp(3rem,8vw,4.7rem);font-weight:900;letter-spacing:-.055em;line-height:1;margin:8px 0 4px}
+.big-price small{font-size:1rem;color:var(--muted);font-weight:700;letter-spacing:0}
+.who{color:#dbe6f4;font-weight:700;line-height:1.45}
+.badge-save{display:inline-flex;align-items:center;gap:7px;background:var(--lime);color:var(--lime-ink);
+  font-weight:850;border-radius:999px;padding:8px 13px;margin-top:14px;font-size:.94rem}
+.bento .val{font-size:1.75rem;font-weight:850;letter-spacing:-.03em;margin:8px 0 3px}
+.bento .det{color:var(--muted);font-size:.9rem;line-height:1.45}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.stat{background:#0a111d;border:1px solid var(--line);border-radius:16px;padding:15px;min-width:0}
+.stat span{color:var(--muted);font-size:.82rem;font-weight:650;display:block;line-height:1.4}
+.stat b{font-size:1.55rem;display:block;letter-spacing:-.03em;margin:5px 0 2px}
+.results-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.results-head h2{margin:0}
+.results-head .seg{margin-left:auto}
+.station{display:grid;grid-template-columns:38px minmax(104px,auto) 1fr auto;gap:14px;align-items:center;
+  padding:15px 12px;border:1px solid transparent;border-radius:16px;transition:background .18s,border-color .18s}
+.station+.station{border-top:1px solid var(--line)}
+.station:hover{background:rgba(22,38,58,.55)}
+.station.best{background:linear-gradient(90deg,rgba(184,241,53,.13),rgba(184,241,53,.03));border-color:rgba(184,241,53,.35)}
+.rank{width:34px;height:34px;border-radius:12px;background:var(--surface3);color:#dbe6f4;font-weight:850;
+  display:flex;align-items:center;justify-content:center}
+.station.best .rank{background:var(--lime);color:var(--lime-ink)}
+.price{font-size:1.62rem;font-weight:900;letter-spacing:-.04em;white-space:nowrap}
+.price small{font-size:.74rem;color:var(--muted);font-weight:700}
+.delta{display:block;font-size:.8rem;font-weight:750;color:var(--lime);margin-top:2px;white-space:nowrap}
+.delta.over{color:var(--amber)}
+.meta{min-width:0}.meta b{display:block;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta span{color:var(--muted);font-size:.88rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.save{text-align:right;color:var(--lime);font-weight:850;white-space:nowrap}
+.save small{display:block;color:var(--muted);font-weight:650;font-size:.78rem;margin-top:2px}
+.note{color:var(--muted);font-size:.9rem;line-height:1.6}
+.grid{display:grid;grid-template-columns:1fr;gap:13px}
+select,input[type=number]{width:100%;padding:14px;font-size:1rem;font-weight:650;color:var(--ink);
+  border:1.5px solid var(--line);border-radius:14px;outline:none;background:#0a111d;min-height:52px}
+select:focus,input[type=number]:focus{border-color:var(--lime);box-shadow:0 0 0 4px rgba(184,241,53,.16)}
+.field-err{color:var(--red);font-size:.9rem;font-weight:700;display:none;margin-top:10px;line-height:1.5}
+.btn{border:0;background:var(--lime);color:var(--lime-ink);padding:13px 18px;border-radius:999px;
+  font-size:.97rem;font-weight:850;cursor:pointer;min-height:48px;transition:transform .18s,filter .18s}
+.btn:hover{filter:brightness(1.05)}.btn:active{transform:scale(.97)}
+.btn.secondary{background:var(--surface3);color:var(--ink);border:1px solid var(--line)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px;align-items:center}
+.err{background:rgba(255,90,70,.12);border:1px solid rgba(255,138,122,.45);color:#ffd9d2;border-radius:16px;padding:16px;display:none;line-height:1.6}
+.offline{background:rgba(255,178,36,.12);border:1px solid rgba(255,178,36,.45);color:#ffe1a3;
+  border-radius:16px;padding:14px 16px;display:none;margin-bottom:18px;font-weight:700;line-height:1.55}
+footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
+.bottomnav{display:none}
+@media(max-width:960px){
+  .layout{grid-template-columns:1fr}
+  .topnav{display:none}
+  .trust-chip{font-size:.78rem;padding:7px 10px}
+  .hero{padding-top:30px}
+  .bottomnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:12px;right:12px;bottom:12px;z-index:40;
+    background:rgba(13,22,36,.92);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:20px;
+    padding:7px;box-shadow:0 18px 44px rgba(0,0,0,.5)}
+  .bottomnav a{color:var(--muted);text-decoration:none;font-size:.76rem;font-weight:750;text-align:center;
+    padding:8px 2px;border-radius:14px;display:grid;justify-items:center;gap:3px;min-height:52px}
+  .bottomnav a:hover,.bottomnav a:focus-visible{background:var(--surface3);color:var(--ink)}
+  footer{padding-bottom:110px}
+}
+@media(max-width:620px){
+  .hero-price{grid-template-columns:1fr}
+  .station{grid-template-columns:34px 1fr auto;gap:11px;padding:14px 8px}
+  .station .meta{grid-column:2/4;order:3}
+  .price{font-size:1.45rem}
+  .stats{grid-template-columns:1fr 1fr}
+  .card{padding:17px;border-radius:19px}
+  .trust-chip .hide-sm{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="wrap topbar-in">
+  <div class="logo">
+    <span class="logo-mark" aria-hidden="true">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none"><path d="M12 2.7c3.2 3.7 6 7.2 6 11a6 6 0 1 1-12 0c0-3.8 2.8-7.3 6-11Z" fill="#16240a"/><path d="M8.8 14.2a3.4 3.4 0 0 0 2.6 3.5" stroke="#b8f135" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </span>
+    <span>Pieno<span class="furbo">Furbo</span></span>
+  </div>
+  <nav class="topnav" aria-label="Sezioni">
+    <a href="#prezzi">Prezzi</a><a href="#auto">La tua auto</a><a href="#statistiche">Statistiche</a><a href="#app">App</a>
+  </nav>
+  <div class="trust-chip"><span class="dot" aria-hidden="true"></span><span id="refdate">Caricamento dati MIMIT…</span></div>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <p class="eyebrow">Uso personale · Carbonera, Treviso e dintorni</p>
+  <h1>Fai il pieno <span class="hl">da furbo</span>, non da pollo.</h1>
+  <p class="lead">I distributori più economici vicino a te, con il risparmio calcolato sulla tua auto. Dati ufficiali, nessuna promessa magica.</p>
+  <div class="trustline" aria-label="Fonte e affidabilità dei dati">
+    <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3Z" stroke="#b8f135" stroke-width="1.8"/><path d="m9 12 2 2 4-4" stroke="#b8f135" stroke-width="1.8" stroke-linecap="round"/></svg>Fonte MIMIT · Osservaprezzi carburanti</span>
+    <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="#b8f135" stroke-width="1.8"/><path d="M12 7.5V12l3 2" stroke="#b8f135" stroke-width="1.8" stroke-linecap="round"/></svg><span id="trust-date">Prezzi in vigore alle 8:00 del giorno di estrazione</span></span>
+    <span>Prezzi autodichiarati dai gestori</span>
+  </div>
+</div></section>
+
+<main class="wrap" id="prezzi">
+  <div class="err" id="err"></div>
+  <div class="offline" id="offline-note" role="status"></div>
+  <div class="layout">
+    <div class="col">
+      <section class="card" aria-label="Ricerca prezzi">
+        <label for="q">Cerca il tuo comune</label>
+        <div class="searchbox">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.8-3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input type="search" id="q" placeholder="Es. Carbonera, Treviso, Milano…" autocomplete="off">
+        </div>
+        <ul class="suggest" id="suggest"></ul>
+        <div class="row">
+          <div class="seg" id="fuels" aria-label="Carburante">
+            <button data-f="benzina" class="on">Benzina</button>
+            <button data-f="gasolio">Gasolio</button>
+            <button data-f="gpl">GPL</button>
+            <button data-f="metano">Metano</button>
+          </div>
+          <div class="seg" id="modes" aria-label="Modalità">
+            <button data-m="self" class="on">Self</button>
+            <button data-m="servito">Servito</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="summary" hidden aria-label="Miglior prezzo">
+        <h2 id="summary-title"></h2>
+        <p class="sub">Il prezzo migliore trovato nel comune e entro 15 km, confrontato con le medie ufficiali.</p>
+        <div id="summary-stats"></div>
+        <p class="note" id="saving-note"></p>
+      </section>
+
+      <section class="card" id="results-card" hidden aria-label="Distributori più economici">
+        <div class="results-head">
+          <h2 id="results-title"></h2>
+          <div class="seg" id="sorts" aria-label="Ordinamento">
+            <button data-s="prezzo" class="on">Prezzo</button>
+            <button data-s="distanza">Distanza</button>
+          </div>
+        </div>
+        <div id="results"></div>
+        <p class="note">Distanza dal centro del comune cercato, quando le coordinate sono disponibili. Il confronto è con la media provinciale dello stesso carburante e modalità. Controlla sempre il prezzo esposto al distributore prima di fare rifornimento.</p>
+      </section>
+    </div>
+
+    <aside class="col">
+      <section class="card" id="auto" aria-label="La tua auto">
+        <h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 16l1.6-5.2A2 2 0 0 1 7.5 9.4h9a2 2 0 0 1 1.9 1.4L20 16M4 16h16M4 16v3m16-3v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.5" cy="18.5" r="1.4" fill="currentColor"/><circle cx="16.5" cy="18.5" r="1.4" fill="currentColor"/></svg>La tua auto</h2>
+        <p class="sub">Il risparmio si calcola sui litri che fai davvero, non su un pieno teorico.</p>
+        <div class="grid">
+          <div>
+            <label for="car-type">Tipologia auto</label>
+            <select id="car-type">
+              <option value="piccola">Utilitaria / piccola · circa 40 litri</option>
+              <option value="media" selected>Media / berlina · circa 55 litri</option>
+              <option value="suv">SUV / crossover · circa 60 litri</option>
+              <option value="grande">Monovolume / furgone · circa 70 litri</option>
+              <option value="moto">Moto / scooter · circa 15 litri</option>
+            </select>
+          </div>
+          <div>
+            <label for="tank" id="tank-label">Capacità serbatoio (litri, facoltativo)</label>
+            <input type="number" id="tank" inputmode="decimal" min="5" max="150" step="1" placeholder="Es. 45">
+          </div>
+          <div>
+            <label for="usual" id="usual-label">Litri che fai di solito (facoltativo)</label>
+            <input type="number" id="usual" inputmode="decimal" min="1" max="150" step="1" placeholder="Es. 30">
+          </div>
+        </div>
+        <p class="field-err" id="car-err"></p>
+        <p class="note" id="car-note"></p>
+        <div class="actions">
+          <button class="btn secondary" id="car-reset" type="button">Azzera la mia auto</button>
+        </div>
+        <p class="note">La scelta resta salvata solo su questo dispositivo: niente account, niente dati inviati.</p>
+      </section>
+
+      <section class="card" id="statistiche" aria-label="Medie nazionali">
+        <h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-8m4 8H2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Medie nazionali</h2>
+        <p class="sub">Il contesto prima del singolo distributore: media, minimo e massimo in Italia.</p>
+        <div class="stats" id="national"></div>
+        <p class="note" id="national-note"></p>
+      </section>
+
+      <section class="card" id="install-card" aria-label="Salvalo in Home">
+        <span id="app"></span>
+        <h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M11 18.5h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Salvalo in Home</h2>
+        <p class="note">Aggiungi questa pagina personale alla schermata Home e aprilo come un'app, a schermo intero. I prezzi vengono sempre richiesti freschi alla rete quando sei online; offline vedi l'ultima copia salvata, con la sua data prezzi ben indicata.</p>
+        <div class="actions">
+          <button class="btn" id="install-btn" type="button" hidden>Installa l'app</button>
+        </div>
+        <p class="note"><b>iPhone (Safari):</b> tocca Condividi, poi “Aggiungi a Home”, poi “Aggiungi”. Su iPhone l'installazione non è automatica: va fatta da quel menu.</p>
+        <p class="note"><b>Android (Chrome):</b> se compare il pulsante “Installa l'app”, toccalo; altrimenti apri il menu del browser e scegli “Installa app” o “Aggiungi a schermata Home”.</p>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<nav class="bottomnav" aria-label="Navigazione principale">
+  <a href="#prezzi"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.7c3.2 3.7 6 7.2 6 11a6 6 0 1 1-12 0c0-3.8 2.8-7.3 6-11Z" stroke="currentColor" stroke-width="1.8"/></svg>Prezzi</a>
+  <a href="#auto"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 16l1.6-5.2A2 2 0 0 1 7.5 9.4h9a2 2 0 0 1 1.9 1.4L20 16M4 16h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>La tua auto</a>
+  <a href="#statistiche"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Statistiche</a>
+  <a href="#app"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5" stroke="currentColor" stroke-width="1.8"/></svg>App</a>
+</nav>
+
+<footer class="wrap">
+  Fonte dati: Ministero delle Imprese e del Made in Italy (MIMIT), Osservaprezzi carburanti, open data con licenza
+  <a href="http://www.dati.gov.it/iodl/2.0/">IODL 2.0</a> —
+  <a href="https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti">pagina del dataset</a>.
+  I prezzi sono autodichiarati dai gestori e si riferiscono alle ore 8:00 della data di estrazione indicata in alto;
+  possono differire dal prezzo praticato al momento del rifornimento. Metano in €/kg, altri carburanti in €/litro.
+  Strumento a uso personale, non un servizio pubblico né commerciale. Pagina non indicizzata (noindex).
+</footer>
+<script>
+const $=s=>document.querySelector(s);
+// Base dei JSON prezzi aggiornati ogni giorno da GitHub Actions.
+// Dati giornalieri dal repo GitHub, con fallback ai dati inclusi nel deploy
+// (branch main). Finche' il segnaposto non e' sostituito, il sito usa i
+// JSON inclusi nella cartella data/ del deploy (con la loro data prezzi).
+const DATA_BASE='https://raw.githubusercontent.com/andreadrrrose/benzina-personale/main/site/data/';
+const DATA_FALLBACK='data/';
+async function fetchJSON(path){
+ const bases=[DATA_BASE,DATA_FALLBACK];
+ let lastErr=null;
+ for(const base of bases){
+  try{const r=await fetch(base+path);if(!r.ok)throw new Error(base+path);
+   if(r.headers.get('X-Benzina-Cache')==='fallback')dataFromCache=true;
+   return await r.json();}catch(e){lastErr=e;}
+ }
+ throw lastErr||new Error(path);
+}
+let comuni=[],stats=null,meta=null,sel=null,fuel='benzina',mode='self',sortMode='prezzo',provCache={},dataFromCache=false;
+const CAR_PRESETS={
+ piccola:{label:'utilitaria / piccola',litri:40,kg:12},
+ media:{label:'media / berlina',litri:55,kg:15},
+ suv:{label:'SUV / crossover',litri:60,kg:18},
+ grande:{label:'monovolume / furgone',litri:70,kg:20},
+ moto:{label:'moto / scooter',litri:15,kg:15}
+};
+let car={type:'media',tank:'',usual:''};
+try{const saved=JSON.parse(localStorage.getItem('benzina-personale-auto-v1')||'null');
+ if(saved&&CAR_PRESETS[saved.type])car={type:saved.type,tank:saved.tank||'',usual:saved.usual||''};}catch(e){}
+function quantityUnit(){return fuel==='metano'?'kg':'litri';}
+function parseQty(v){if(v===''||v==null)return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:NaN;}
+function carQuantity(){
+ const preset=CAR_PRESETS[car.type]||CAR_PRESETS.media;
+ const tank=parseQty(car.tank),usual=parseQty(car.usual);
+ const tankQty=tank!=null&&tank>=5&&tank<=150?tank:null;
+ const usualQty=usual!=null&&usual>=1&&usual<=150&&(tankQty==null||usual<=tankQty)?usual:null;
+ if(usualQty!=null)return{qty:usualQty,basis:'usual',tank:tankQty,preset};
+ if(tankQty!=null)return{qty:tankQty,basis:'tank',tank:tankQty,preset};
+ return{qty:fuel==='metano'?preset.kg:preset.litri,basis:'preset',tank:null,preset};
+}
+function validateCar(){
+ const tank=parseQty(car.tank),usual=parseQty(car.usual),errs=[];
+ if(car.tank!==''&&(Number.isNaN(tank)||tank<5||tank>150))errs.push('La capacità del serbatoio deve essere tra 5 e 150 litri.');
+ if(car.usual!==''&&(Number.isNaN(usual)||usual<1||usual>150))errs.push('I litri che fai di solito devono essere tra 1 e 150.');
+ if(!errs.length&&tank!=null&&usual!=null&&usual>tank)errs.push('I litri che fai di solito superano la capacità del serbatoio: controlla i due valori.');
+ const el=$('#car-err');el.textContent=errs.join(' ');el.style.display=errs.length?'block':'none';
+ return errs.length===0;
+}
+function syncCarUI(){
+ $('#car-type').value=car.type;$('#tank').value=car.tank;$('#usual').value=car.usual;
+ const unit=quantityUnit();
+ $('#tank-label').textContent='Capacità serbatoio (litri, facoltativo)';
+ $('#usual-label').textContent=fuel==='metano'?'Kg che fai di solito (facoltativo)':'Litri che fai di solito (facoltativo)';
+ const q=carQuantity(),valid=validateCar();
+ $('#car-note').textContent=!valid
+  ?'Finché i valori non sono validi, il calcolatore usa la stima della tipologia scelta.'
+  :q.basis==='usual'
+   ?`Calcolatore impostato su ${fmt(q.qty,0)} ${unit} per rifornimento, come indicato da te.`
+   :q.basis==='tank'
+    ?`Calcolatore impostato su un pieno da ${fmt(q.qty,0)} ${unit}, dalla capacità serbatoio indicata da te.`
+    :`Stima per ${q.preset.label}: pieno da circa ${fmt(q.qty,0)} ${unit}. I litri dei preset sono stime tipiche, non il serbatoio esatto del tuo modello: se lo conosci, inseriscilo qui sopra.`;
+}
+function saveCar(){try{localStorage.setItem('benzina-personale-auto-v1',JSON.stringify(car));}catch(e){}}
+function bindCar(){
+ $('#car-type').addEventListener('change',e=>{car.type=e.target.value;saveCar();syncCarUI();render();});
+ $('#tank').addEventListener('input',e=>{car.tank=e.target.value.trim();saveCar();syncCarUI();render();});
+ $('#usual').addEventListener('input',e=>{car.usual=e.target.value.trim();saveCar();syncCarUI();render();});
+ $('#car-reset').addEventListener('click',()=>{car={type:'media',tank:'',usual:''};
+  try{localStorage.removeItem('benzina-personale-auto-v1');}catch(e){}syncCarUI();render();});
+ syncCarUI();
+}
+const fmt=(n,d=3)=>n==null?'—':n.toFixed(d).replace('.',',');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key=()=>fuel+'_'+mode;
+function distKm(a,b,c,d){if([a,b,c,d].some(v=>v==null))return null;const R=6371,t=x=>x*Math.PI/180;
+ const h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+function showOffline(){
+ const n=$('#offline-note');n.style.display='block';
+ n.textContent=`Sei offline o la rete non risponde: stai vedendo l'ultima copia salvata dei dati, prezzi in vigore alle ore 8:00 del ${meta.data_estrazione}. Appena torni online, ricarica per i prezzi freschi.`;
+}
+async function load(){
+ try{
+  const fetched=await Promise.all(['meta.json','comuni.json','stats.json'].map(p=>fetchJSON(p)));
+  [meta,comuni,stats]=fetched;
+ }catch(e){const el=$('#err');el.style.display='block';
+  el.innerHTML='Impossibile leggere i dati locali. Apri il prototipo con un server locale: <code>cd site &amp;&amp; python3 -m http.server 8000</code>, poi vai su <code>http://localhost:8000</code>.';return;}
+ $('#refdate').textContent=`Dati MIMIT · prezzi 8:00 del ${meta.data_estrazione}`;
+ $('#trust-date').textContent=`Prezzi in vigore alle 8:00 del ${meta.data_estrazione} · ${meta.impianti_con_prezzi.toLocaleString('it-IT')} distributori`;
+ if(dataFromCache||!navigator.onLine)showOffline();
+ renderNational();
+ const home=comuni.find(c=>c.comune==='Carbonera'&&c.provincia==='TV')||comuni.find(c=>c.comune==='Treviso'&&c.provincia==='TV');
+ if(home)select(home);
+}
+function renderNational(){
+ const labels={benzina:'Benzina',gasolio:'Gasolio',gpl:'GPL',metano:'Metano'};
+ $('#national').innerHTML=Object.keys(labels).map(f=>{const s=stats.nazionale[f+'_'+mode];
+  const unit=f==='metano'?'€/kg':'€/l';
+  return `<div class="stat"><span>${labels[f]} ${mode} · media Italia</span><b>${s?fmt(s.media)+' '+unit:'—'}</b><span>${s?`min ${fmt(s.min)} · max ${fmt(s.max)} · ${s.n.toLocaleString('it-IT')} prezzi`:''}</span></div>`;}).join('');
+ $('#national-note').textContent='Medie calcolate sui prezzi standard tenuti dalla pipeline: speciali di bandiera e prezzi vecchi o anomali esclusi.';
+}
+const q=$('#q'),sug=$('#suggest');
+q.addEventListener('input',()=>{
+ const v=q.value.trim().toLowerCase();
+ if(v.length<2){sug.style.display='none';return;}
+ const hits=comuni.filter(c=>c.comune.toLowerCase().startsWith(v))
+   .concat(comuni.filter(c=>!c.comune.toLowerCase().startsWith(v)&&c.comune.toLowerCase().includes(v))).slice(0,8);
+ sug.innerHTML=hits.map(c=>`<li data-i="${comuni.indexOf(c)}"><b>${esc(c.comune)}</b> <small>(${esc(c.provincia)}) · ${esc(c.regione)} · ${c.impianti} distributori</small></li>`).join('');
+ sug.style.display=hits.length?'block':'none';
+ sug.querySelectorAll('li').forEach(li=>li.onclick=()=>{sug.style.display='none';select(comuni[+li.dataset.i]);});
+});
+async function select(c){
+ sel=c;q.value=`${c.comune} (${c.provincia})`;
+ if(!provCache[c.provincia]){provCache[c.provincia]=await fetchJSON(`province/${c.provincia}.json`);
+  if(dataFromCache&&meta)showOffline();}
+ render();
+}
+function render(){
+ renderNational();
+ if(!sel)return;
+ const all=provCache[sel.provincia]||[];
+ const withPrice=all.filter(s=>s.prezzi[key()]).map(s=>({...s,prezzo:s.prezzi[key()].prezzo,
+   dist:distKm(sel.lat,sel.lon,s.lat,s.lon)}));
+ const inTown=withPrice.filter(s=>s.comune===sel.comune);
+ const nearby=withPrice.filter(s=>s.comune!==sel.comune&&s.dist!=null&&s.dist<=15);
+ const candidates=[...inTown,...nearby];
+ const byPrice=[...candidates].sort((a,b)=>a.prezzo-b.prezzo);
+ const list=(sortMode==='distanza'
+   ?[...candidates].sort((a,b)=>(a.dist??1e9)-(b.dist??1e9)||a.prezzo-b.prezzo)
+   :byPrice).slice(0,20);
+ const best=byPrice[0]||null;
+ const provStats=(stats.province[sel.provincia]||{})[key()];
+ const regStats=(stats.regioni[sel.regione]||{})[key()];
+ const unit=fuel==='metano'?'€/kg':'€/l';
+ const cq=carQuantity();
+ $('#summary').hidden=false;$('#results-card').hidden=false;
+ $('#summary-title').textContent=`${sel.comune} (${sel.provincia}) · ${fuel} ${mode}`;
+ const saveBest=best&&provStats?(provStats.media-best.prezzo)*cq.qty:null;
+ const basis=cq.basis==='usual'?`su ${fmt(cq.qty,0)} ${quantityUnit()} di rifornimento`
+   :`su un pieno da ${fmt(cq.qty,0)} ${quantityUnit()}${cq.basis==='preset'?` (stima ${cq.preset.label})`:''}`;
+ $('#summary-stats').innerHTML=`
+  <div class="hero-price">
+    <div class="bento">
+      <div class="k">Più economico vicino a ${esc(sel.comune)}</div>
+      <div class="big-price">${best?fmt(best.prezzo):'—'}<small> ${unit}</small></div>
+      <div class="who">${best?`${esc(best.bandiera||'Distributore')} · ${esc(best.comune)}${best.dist!=null?` · ${fmt(best.dist,1)} km dal centro`:''}`:'Nessun prezzo trovato'}</div>
+      ${saveBest!=null&&saveBest>0?`<span class="badge-save">Risparmi ${fmt(saveBest,2)} € ${basis}</span>`:''}
+    </div>
+    <div class="bento">
+      <div class="k">Media provincia ${esc(sel.provincia)}</div>
+      <div class="val">${provStats?fmt(provStats.media)+' '+unit:'—'}</div>
+      <div class="det">${provStats?`min ${fmt(provStats.min)} · max ${fmt(provStats.max)}`:''}</div>
+      <div class="k" style="margin-top:16px">Media ${esc(sel.regione)}</div>
+      <div class="val">${regStats?fmt(regStats.media)+' '+unit:'—'}</div>
+      <div class="det">${regStats?`${regStats.n.toLocaleString('it-IT')} prezzi · ${inTown.length} distributori nel comune`:''}</div>
+    </div>
+  </div>`;
+ $('#saving-note').textContent=best&&provStats
+   ?(saveBest>0
+     ?`Calcolatore: ${basis} al distributore più economico risparmi circa ${fmt(saveBest,2)} € rispetto alla media provinciale (${fmt(provStats.media)} ${unit}).`
+     :'Il distributore più economico trovato è in linea con la media provinciale.')
+   :'Nessun prezzo trovato per questa combinazione nel comune e nei dintorni (15 km). Prova servito invece di self, o un altro carburante.';
+ $('#results-title').textContent=`I più economici a ${sel.comune} e dintorni`;
+ $('#results').innerHTML=list.map((s,i)=>{
+   const delta=provStats?provStats.media-s.prezzo:null;
+   const save=delta!=null?delta*cq.qty:null;
+   return `<div class="station ${best&&s===best?'best':''}">
+   <div class="rank">${i+1}</div>
+   <div><div class="price">${fmt(s.prezzo)}<small> ${unit}</small></div>
+   ${delta!=null?`<span class="delta ${delta<0?'over':''}">${delta>=0?'−':'+'}${fmt(Math.abs(delta))} ${unit} vs media provincia</span>`:''}</div>
+   <div class="meta"><b>${esc(s.bandiera||'Distributore')} · ${esc(s.comune)}</b>
+   <span>${esc(s.indirizzo||'')}${s.dist!=null?` · ${fmt(s.dist,1)} km dal centro`:''} · prezzo comunicato il ${esc(s.prezzi[key()].dt)}</span></div>
+   <div class="save">${save!=null&&save>0?'−'+fmt(save,2)+' €':'—'}<small>su ${fmt(cq.qty,0)} ${quantityUnit()}</small></div>
+ </div>`;}).join('')||'<p class="note">Nessun distributore con questo prezzo.</p>';
+}
+document.querySelectorAll('#fuels button').forEach(b=>b.onclick=()=>{fuel=b.dataset.f;
+ document.querySelectorAll('#fuels button').forEach(x=>x.classList.toggle('on',x===b));syncCarUI();render();});
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;
+ document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));render();});
+document.querySelectorAll('#sorts button').forEach(b=>b.onclick=()=>{sortMode=b.dataset.s;
+ document.querySelectorAll('#sorts button').forEach(x=>x.classList.toggle('on',x===b));render();});
+bindCar();
+if('serviceWorker' in navigator){
+ window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
+}
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('#install-btn').hidden=false;});
+$('#install-btn').addEventListener('click',async()=>{
+ if(!deferredInstall)return;
+ deferredInstall.prompt();
+ await deferredInstall.userChoice.catch(()=>null);
+ deferredInstall=null;$('#install-btn').hidden=true;
+});
+window.addEventListener('appinstalled',()=>{$('#install-btn').hidden=true;});
+if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone){
+ const card=$('#install-card');if(card)card.hidden=true;
+}
+load();
+</script>
+</body>
+</html>
