@@ -17,9 +17,11 @@
 //    impostazioni (il sito salva nel browser), per questo il nome del
 //    modello va scritto una volta anche qui. Per condividerlo: manda
 //    questo file, ognuno cambia solo queste righe.
-// 4) Home iPhone: tieni premuto, +, cerca Scriptable, scegli la dimensione
-//    grande (consigliata con due carburanti; media va bene con uno), poi tieni premuto il widget > Modifica widget > Script: scegli
-//    questo script. iOS aggiorna i widget a intervalli suoi, non in tempo
+// 4) Home iPhone: tieni premuto, +, cerca Scriptable e scegli la
+//    dimensione che preferisci: il layout si adatta a piccolo, medio e
+//    grande (nel piccolo vedi l'essenziale, nel grande anche la seconda
+//    stazione). Poi tieni premuto il widget > Modifica widget > Script:
+//    scegli questo script. iOS aggiorna i widget a intervalli suoi, non in tempo
 //    reale: la data prezzi nel widget dice sempre quanto sono freschi.
 //
 // ============================ CONFIGURAZIONE ==============================
@@ -170,54 +172,127 @@ function distKm(a, b, c, d) {
 }
 const fmt = (n, dec) => n.toFixed(dec).replace(".", ",");
 
+// Layout responsive: Scriptable dichiara la dimensione in
+// config.widgetFamily. In app (anteprima) o con valori non previsti si
+// usa il medio, cosi' l'esecuzione manuale resta sempre leggibile.
+const FAMILY = ["small", "medium", "large"].includes(config.widgetFamily)
+  ? config.widgetFamily : "medium";
+const IS_SMALL = FAMILY === "small";
+const IS_MEDIUM = FAMILY === "medium";
+const IS_LARGE = FAMILY === "large";
+
+function addStyledText(parent, text, options = {}) {
+  const t = parent.addText(text);
+  t.textColor = new Color(options.color || "#ffffff");
+  t.font = options.weight === "bold"
+    ? Font.boldSystemFont(options.size || 12)
+    : options.weight === "semibold"
+      ? Font.semiboldSystemFont(options.size || 12)
+      : Font.systemFont(options.size || 12);
+  t.lineLimit = options.lineLimit == null ? 1 : options.lineLimit;
+  if (options.minScale != null) t.minimumScaleFactor = options.minScale;
+  return t;
+}
+
+// Nota di fallback in forma breve per piccolo/medio: il motivo completo
+// resta nel grande, dove c'e' spazio per leggerlo senza tagliare il resto.
+function shortRefNote(ref) {
+  if (!ref || !ref.note) return null;
+  if (/fuori dall'area coperta/i.test(ref.note)) return "Posizione fuori copertura: uso il comune impostato.";
+  if (/non arrivata in tempo/i.test(ref.note)) return "Posizione non arrivata in tempo: uso il comune impostato.";
+  if (/Permesso posizione negato/i.test(ref.note)) return "Permesso posizione negato: uso il comune impostato.";
+  return "Posizione non disponibile: uso il comune impostato.";
+}
+
 function baseWidget(ref) {
   const w = new ListWidget();
   w.backgroundColor = new Color("#070b12");
-  w.setPadding(14, 16, 14, 16);
-  const title = w.addText(ref && ref.source === "gps" ? "Benzina vicino a te" : "Benzina vicino a casa");
-  title.textColor = new Color("#a7b4c6");
-  title.font = Font.semiboldSystemFont(12);
+  if (IS_SMALL) w.setPadding(9, 11, 8, 11);
+  else if (IS_MEDIUM) w.setPadding(9, 14, 8, 14);
+  else w.setPadding(14, 18, 12, 18);
+
+  const gps = ref && ref.source === "gps";
+  if (IS_SMALL) {
+    // Piccolo: solo titolo breve e riferimento essenziale, niente modello
+    // ne' nota completa, che ruberebbero spazio ai prezzi.
+    addStyledText(w, gps ? "Vicino a te" : "Vicino a casa",
+      { size: 11, weight: "semibold", color: "#a7b4c6", minScale: 0.8 });
+    if (ref) {
+      addStyledText(w, gps ? "Posizione attuale" : ref.place,
+        { size: 10, color: "#7e8da1", minScale: 0.75 });
+    }
+    if (RESOLVED.warning) {
+      addStyledText(w, "Modello non trovato: uso FUELS",
+        { size: 9, color: "#ffb224", minScale: 0.7 });
+    }
+    w.addSpacer(5);
+    return w;
+  }
+
+  if (IS_MEDIUM) {
+    // Medio: titolo e riferimento sulla stessa riga, nota breve su una
+    // riga sola. Cosi' anche con fallback e indirizzo non si tagliano
+    // titolo e data prezzi come nel layout unico precedente.
+    const row = w.addStack();
+    row.layoutHorizontally();
+    row.centerAlignContent();
+    addStyledText(row, gps ? "Benzina vicino a te" : "Benzina vicino a casa",
+      { size: 12, weight: "semibold", color: "#a7b4c6", minScale: 0.8 });
+    row.addSpacer();
+    if (ref) {
+      addStyledText(row, gps ? "Posizione attuale" : ref.place,
+        { size: 10, color: "#7e8da1", minScale: 0.75 });
+    }
+    if (RESOLVED.warning) {
+      addStyledText(w, "Modello non trovato: uso la configurazione manuale FUELS.",
+        { size: 10, color: "#ffb224", minScale: 0.7 });
+    } else if (ref && ref.note) {
+      addStyledText(w, shortRefNote(ref),
+        { size: 10, color: "#ffb224", minScale: 0.7 });
+    }
+    return w;
+  }
+
+  // Grande: intestazione completa, con modello, riferimento e diagnosi.
+  addStyledText(w, gps ? "Benzina vicino a te" : "Benzina vicino a casa",
+    { size: 13, weight: "semibold", color: "#a7b4c6", minScale: 0.85 });
   if (RESOLVED.model) {
-    const sub = w.addText(RESOLVED.model);
-    sub.textColor = new Color("#7e8da1");
-    sub.font = Font.systemFont(11);
-    sub.lineLimit = 1;
+    addStyledText(w, RESOLVED.model,
+      { size: 11, color: "#7e8da1", minScale: 0.8 });
   }
   if (RESOLVED.warning) {
-    const warn = w.addText(RESOLVED.warning);
-    warn.textColor = new Color("#ffb224");
-    warn.font = Font.systemFont(11);
-    warn.lineLimit = 3;
+    addStyledText(w, RESOLVED.warning,
+      { size: 11, color: "#ffb224", lineLimit: 2, minScale: 0.8 });
   }
   if (ref) {
-    const refLine = w.addText(ref.source === "gps"
+    addStyledText(w, gps
       ? "Riferimento: posizione attuale"
-      : `Riferimento: ${ref.place} (comune impostato)`);
-    refLine.textColor = new Color("#7e8da1");
-    refLine.font = Font.systemFont(11);
-    refLine.lineLimit = 1;
+      : `Riferimento: ${ref.place} (comune impostato)`,
+      { size: 11, color: "#7e8da1", minScale: 0.8 });
     if (ref.note) {
-      const note = w.addText(ref.note);
-      note.textColor = new Color("#ffb224");
-      note.font = Font.systemFont(11);
-      note.lineLimit = 3;
+      addStyledText(w, ref.note,
+        { size: 11, color: "#ffb224", lineLimit: 2, minScale: 0.8 });
     }
   }
-  w.addSpacer(4);
   return w;
 }
 
 function errorWidget(w, msg) {
-  const err = w.addText(msg);
+  const err = w.addText(IS_SMALL ? "Prezzi non disponibili." : msg);
   err.textColor = new Color("#ff8a7a");
-  err.font = Font.systemFont(13);
-  w.addSpacer(4);
-  const hint = w.addText("Controlla SITE_URL e comune in testa allo script.");
-  hint.textColor = new Color("#7e8da1");
-  hint.font = Font.systemFont(11);
+  err.font = Font.systemFont(IS_SMALL ? 12 : 13);
+  err.lineLimit = IS_SMALL ? 2 : 4;
+  err.minimumScaleFactor = 0.75;
+  if (!IS_SMALL) {
+    w.addSpacer(4);
+    const hint = w.addText("Controlla SITE_URL e comune in testa allo script.");
+    hint.textColor = new Color("#7e8da1");
+    hint.font = Font.systemFont(11);
+    hint.lineLimit = 2;
+    hint.minimumScaleFactor = 0.75;
+  }
   return w;
 }
-
 
 // Diagnostica posizione: mai coordinate nella nota, solo tipo di problema
 // e, per gli errori, un messaggio breve ripulito da numeri e URL.
@@ -367,66 +442,156 @@ async function buildWidget() {
   }
   const w = baseWidget(ref);
   const place = ref.source === "gps" ? "te" : ref.place;
-
   const LABEL = { benzina: "Benzina", gasolio: "Gasolio", gpl: "GPL", metano: "Metano" };
-  let shown = 0;
-  for (const [idx, cfg] of ACTIVE_FUELS.slice(0, 2).entries()) {
-    const key = cfg.fuel + "_" + cfg.mode;
-    const best = pools[idx][0];
-    if (shown > 0) w.addSpacer(8);
-    const head = w.addText(LABEL[cfg.fuel] + " " + cfg.mode);
-    head.textColor = new Color("#a7b4c6");
-    head.font = Font.semiboldSystemFont(11);
-    if (!best) {
-      const none = w.addText(ref.source === "gps"
-        ? `Nessun distributore ${LABEL[cfg.fuel]} entro ${RADIUS_KM} km da te.`
-        : `Nessun distributore entro ${RADIUS_KM} km da ${place}.`);
-      none.textColor = new Color("#ffb224");
-      none.font = Font.systemFont(12);
-      none.lineLimit = 2;
-      shown++;
-      continue;
-    }
-    const unit = cfg.fuel === "metano" ? "€/kg" : "€/l";
-    const price = w.addText(fmt(best.pr[key], 3) + " " + unit);
-    price.textColor = new Color("#b8f135");
-    price.font = Font.boldSystemFont(ACTIVE_FUELS.length > 1 ? 24 : 30);
-    const who = w.addText(`${best.b || "Distributore"} · ${best.c} · ${fmt(best.d, 1)} km`);
-    who.textColor = Color.white();
-    who.font = Font.semiboldSystemFont(13);
-    who.lineLimit = 1;
-    if (best.a && ACTIVE_FUELS.length === 1) {
-      const addr = w.addText(best.a);
-      addr.textColor = new Color("#a7b4c6");
-      addr.font = Font.systemFont(11);
-      addr.lineLimit = 1;
-    }
+  const fuels = ACTIVE_FUELS.slice(0, 2);
+  if (fuels.length === 0) return errorWidget(w, "Nessun carburante configurato in testa allo script.");
+  const biFuel = fuels.length > 1;
+
+  function savingInfo(cfg, best, key) {
     const mediaProvincia = ref.source === "gps" ? (best.p || HOME.provincia) : HOME.provincia;
     const media = data.medie_provinciali?.[mediaProvincia]?.[key]?.media;
-    if (media != null) {
-      const saving = (media - best.pr[key]) * cfg.litri;
-      const unitQty = cfg.fuel === "metano" ? "kg" : "litri";
-      const txt = saving > 0.005
+    if (media == null) return null;
+    const saving = (media - best.pr[key]) * cfg.litri;
+    const unit = cfg.fuel === "metano" ? "€/kg" : "€/l";
+    const unitQty = cfg.fuel === "metano" ? "kg" : "litri";
+    return {
+      media, mediaProvincia, saving,
+      text: saving > 0.005
         ? `Risparmi ${fmt(saving, 2)} € su ${fmt(cfg.litri, cfg.litri % 1 ? 1 : 0)} ${unitQty} vs media ${mediaProvincia}`
-        : `In linea con la media ${mediaProvincia} (${fmt(media, 3)} ${unit})`;
-      const sv = w.addText(txt);
-      sv.textColor = new Color("#b8f135");
-      sv.font = Font.systemFont(12);
-      sv.lineLimit = 2;
-    }
-    shown++;
+        : `In linea con la media ${mediaProvincia} (${fmt(media, 3)} ${unit})`,
+      shortText: saving > 0.005 ? `risparmi ${fmt(saving, 2)} €` : `media ${mediaProvincia}`,
+    };
   }
-  if (shown === 0) return errorWidget(w, "Nessun carburante configurato in testa allo script.");
-  w.addSpacer(6);
+
+  // Un blocco carburante, con densita' diversa per dimensione. Nel piccolo
+  // bi-fuel prezzo e carburante stanno sulla stessa riga; nel grande si
+  // aggiungono indirizzo, costo del pieno, media e seconda stazione.
+  function addFuelBlock(parent, cfg, pool) {
+    const key = cfg.fuel + "_" + cfg.mode;
+    const best = pool[0];
+    const label = LABEL[cfg.fuel] + " " + cfg.mode;
+    const unit = cfg.fuel === "metano" ? "€/kg" : "€/l";
+
+    if (!best) {
+      addStyledText(parent, label, {
+        size: IS_SMALL ? 11 : 12, weight: "semibold", color: "#a7b4c6", minScale: 0.8,
+      });
+      addStyledText(parent, ref.source === "gps"
+        ? `Nessun distributore entro ${RADIUS_KM} km da te.`
+        : `Nessun distributore entro ${RADIUS_KM} km da ${place}.`, {
+        size: IS_SMALL ? 11 : 12, color: "#ffb224", lineLimit: 2, minScale: 0.75,
+      });
+      return;
+    }
+
+    const info = savingInfo(cfg, best, key);
+    if (IS_SMALL && biFuel) {
+      const row = parent.addStack();
+      row.layoutHorizontally();
+      row.centerAlignContent();
+      addStyledText(row, label, { size: 11, weight: "semibold", color: "#a7b4c6", minScale: 0.75 });
+      row.addSpacer();
+      addStyledText(row, `${fmt(best.pr[key], 3)} ${unit}`,
+        { size: 21, weight: "bold", color: "#b8f135", minScale: 0.7 });
+      addStyledText(parent,
+        `${best.c} · ${fmt(best.d, 1)} km${info ? " · " + info.shortText : ""}`,
+        { size: 10, color: "#ffffff", minScale: 0.7 });
+      return;
+    }
+
+    addStyledText(parent, label, {
+      size: IS_LARGE && !biFuel ? 13 : 11,
+      weight: "semibold", color: "#a7b4c6", minScale: 0.8,
+    });
+    addStyledText(parent, `${fmt(best.pr[key], 3)} ${unit}`, {
+      size: IS_SMALL ? 32 : IS_LARGE ? (biFuel ? 28 : 42) : (biFuel ? 24 : 34),
+      weight: "bold", color: "#b8f135", minScale: 0.65,
+    });
+    addStyledText(parent, `${best.b || "Distributore"} · ${best.c} · ${fmt(best.d, 1)} km`, {
+      size: IS_SMALL ? 11 : IS_LARGE ? (biFuel ? 13 : 16) : (biFuel ? 11 : 14),
+      weight: "semibold", color: "#ffffff",
+      lineLimit: 1, minScale: IS_MEDIUM && biFuel ? 0.6 : 0.7,
+    });
+
+    if (IS_SMALL) {
+      if (info) {
+        addStyledText(parent, info.shortText, { size: 10, color: "#b8f135", minScale: 0.75 });
+      }
+      return;
+    }
+
+    if (best.a && IS_LARGE && !biFuel) {
+      addStyledText(parent, best.a, {
+        size: 12, color: "#a7b4c6", minScale: 0.7,
+      });
+    }
+    if (info) {
+      addStyledText(parent, IS_MEDIUM && biFuel
+        ? `${info.shortText} · ${fmt(cfg.litri, cfg.litri % 1 ? 1 : 0)} ${cfg.fuel === "metano" ? "kg" : "l"}`
+        : info.text, {
+        size: IS_LARGE && !biFuel ? 13 : (biFuel ? 11 : 12),
+        color: "#b8f135", lineLimit: IS_MEDIUM && biFuel ? 1 : 2, minScale: 0.65,
+      });
+    }
+
+    if (IS_LARGE) {
+      const unitQty = cfg.fuel === "metano" ? "kg" : "litri";
+      const details = [`Pieno stimato ${fmt(best.pr[key] * cfg.litri, 2)} €`];
+      if (info) details.push(`media ${info.mediaProvincia} ${fmt(info.media, 3)} ${unit}`);
+      details.push(`${fmt(cfg.litri, cfg.litri % 1 ? 1 : 0)} ${unitQty}`);
+      addStyledText(parent, details.join(" · "),
+        { size: biFuel ? 10 : 12, color: "#7e8da1", lineLimit: 1, minScale: 0.65 });
+      // Seconda (e, con un solo carburante, terza) stazione: riempie il
+      // grande con un'alternativa utile invece di spazio vuoto.
+      const alternatives = pool.slice(1, biFuel ? 2 : 3);
+      alternatives.forEach((alt, i) => {
+        addStyledText(parent,
+          `${i === 0 ? "Alternativa" : "Terza scelta"}: ${alt.b || "Distributore"} · ${alt.c} · ${fmt(alt.pr[key], 3)} ${unit} · ${fmt(alt.d, 1)} km`,
+          { size: biFuel ? 10 : 12, color: "#a7b4c6", lineLimit: 1, minScale: 0.65 });
+      });
+    }
+  }
+
+  if (IS_MEDIUM && biFuel) {
+    // Medio bi-fuel: due colonne affiancate, niente impilamento che
+    // spinge fuori titolo e data.
+    w.addSpacer();
+    const row = w.addStack();
+    row.layoutHorizontally();
+    fuels.forEach((cfg, idx) => {
+      if (idx > 0) row.addSpacer(12);
+      const col = row.addStack();
+      col.layoutVertically();
+      addFuelBlock(col, cfg, pools[idx]);
+    });
+    w.addSpacer();
+  } else {
+    // Piccolo, medio singolo e grande: blocchi impilati con spacer
+    // flessibili che centrano/distribuiscono il contenuto in verticale.
+    if (!IS_SMALL) w.addSpacer();
+    fuels.forEach((cfg, idx) => {
+      if (idx > 0) {
+        if (IS_LARGE) w.addSpacer();
+        else w.addSpacer(IS_SMALL ? 7 : 8);
+      }
+      addFuelBlock(w, cfg, pools[idx]);
+    });
+    if (!IS_SMALL) w.addSpacer();
+    else w.addSpacer(5);
+  }
+
   // Data prezzi sempre visibile; avviso esplicito se i dati sono vecchi.
   const ageDays = Math.floor((Date.now() - new Date(data.data_estrazione + "T08:00:00")) / 86400000);
   const stale = ageDays > 2;
-  const foot = w.addText(
-    `prezzi MIMIT 8:00 del ${data.data_estrazione}` +
-    (stale ? ` · ATTENZIONE: dati di ${ageDays} giorni fa, potrebbero non essere attuali` : ""));
-  foot.textColor = stale ? new Color("#ffb224") : new Color("#7e8da1");
-  foot.font = Font.systemFont(10);
-  foot.lineLimit = 2;
+  const footText = IS_SMALL
+    ? `MIMIT ${data.data_estrazione}${stale ? " · dati vecchi" : ""}`
+    : `prezzi MIMIT 8:00 del ${data.data_estrazione}` +
+      (stale ? ` · ATTENZIONE: dati di ${ageDays} giorni fa, potrebbero non essere attuali` : "");
+  addStyledText(w, footText, {
+    size: IS_SMALL ? 9 : IS_LARGE ? 11 : 10,
+    color: stale ? "#ffb224" : "#7e8da1",
+    lineLimit: IS_SMALL ? 1 : 2, minScale: 0.7,
+  });
   return w;
 }
 
@@ -435,7 +600,11 @@ const widget = await buildWidget();
 if (!SITE_URL.includes("DA-SOSTITUIRE")) widget.url = SITE_URL;
 if (config.runsInWidget) {
   Script.setWidget(widget);
-} else {
+} else if (IS_SMALL) {
+  await widget.presentSmall();
+} else if (IS_LARGE) {
   await widget.presentLarge();
+} else {
+  await widget.presentMedium();
 }
 Script.complete();

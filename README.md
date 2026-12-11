@@ -35,7 +35,11 @@ tutta l'Italia.
   l'app gratuita Scriptable. Mostra uno o due carburanti (bi-fuel, es.
   benzina+GPL), per ciascuno il distributore più economico vicino al
   comune, prezzo, distanza, risparmio sui propri litri rispetto alla
-  media provinciale e data prezzi. Legge `site/data/widget.json`
+  media provinciale e data prezzi. Il layout è responsive in base a
+  `config.widgetFamily`: piccolo essenziale con prezzi compatti, medio
+  centrato (due colonne se bi-fuel, senza testi tagliati), grande con
+  dettagli, costo stimato del pieno e stazione alternativa. Legge
+  `site/data/widget.json`
   (JSON leggero, province TV, VE, PD, VI, BL, PN, UD) dall'URL raw del repo.
   La configurazione principale è `MODELLO` in testa allo script, con il
   nome esatto del modello scelto sul sito: il widget contiene lo stesso
@@ -133,7 +137,9 @@ Nome repo consigliato, neutro: **`benzina-personale`**
    posizione è chiesta con accuratezza permissiva (1 km, con un retry a
    3 km) e due tentativi da 10 secondi, perché il GPS preciso in casa o
    in widget spesso non risponde in tempo anche con il permesso concesso
-   ("Mentre usi l'app o i widget" + posizione esatta). Se la posizione
+   ("Mentre usi l'app o i widget" + posizione esatta). Puoi scegliere
+   widget piccolo, medio o grande: il layout si adatta alla dimensione.
+   Se la posizione
    non arriva, il widget ripiega sul comune HOME dichiarando il motivo
    (timeout, permesso negato o errore) senza mostrare coordinate.
 
