@@ -17,7 +17,12 @@
 //    impostazioni (il sito salva nel browser), per questo il nome del
 //    modello va scritto una volta anche qui. Per condividerlo: manda
 //    questo file, ognuno cambia solo queste righe.
-// 4) Home iPhone: tieni premuto, +, cerca Scriptable e scegli la
+// 4) Esegui lo script una volta dentro Scriptable: se la posizione riesce,
+//    viene salvata sul telefono come ultima posizione nota. In Home iOS
+//    a volte non concede il GPS ai widget anche con permesso corretto:
+//    in quel caso il widget riusa quella posizione se ha meno di 12 ore.
+//    Quando cambi zona e il widget non aggiorna il GPS, rieseguilo in app.
+// 5) Home iPhone: tieni premuto, +, cerca Scriptable e scegli la
 //    dimensione che preferisci: il layout si adatta a piccolo, medio e
 //    grande (nel piccolo vedi l'essenziale, nel grande anche la seconda
 //    stazione). Poi tieni premuto il widget > Modifica widget > Script:
@@ -36,9 +41,15 @@
 // ed evita i fallimenti tipici del GPS preciso in casa o in widget.
 // Le coordinate restano sul telefono: servono solo
 // a calcolare le distanze in locale e non vengono inviate a nessun server;
-// l'unica rete usata e' il download dei prezzi gia' esistente.
+// l'unica rete usata e' il download dei prezzi gia' esistente. Quando la
+// posizione riesce, coordinate e ora sono salvate localmente in
+// benzina-ultima-posizione.json: se nel widget il GPS fallisce, quella
+// posizione viene riusata per 12 ore e dichiarata come "ultima posizione
+// nota HH:MM"; oltre, si ripiega sul comune HOME.
 // Metti false per usare sempre e solo il comune HOME.
 const LOCALIZZAZIONE_AUTOMATICA = true;
+// Eta' massima dell'ultima posizione salvata sul telefono, in ore.
+const POSIZIONE_CACHE_MAX_ORE = 12;
 // URL base del sito personale su Netlify, SENZA slash finale.
 // >>> DA SOSTITUIRE dopo il deploy con l'URL vero, es:
 //     const SITE_URL = "https://nome-scelto.netlify.app";
@@ -198,10 +209,22 @@ function addStyledText(parent, text, options = {}) {
 // resta nel grande, dove c'e' spazio per leggerlo senza tagliare il resto.
 function shortRefNote(ref) {
   if (!ref || !ref.note) return null;
-  if (/fuori dall'area coperta/i.test(ref.note)) return "Posizione fuori copertura: uso il comune impostato.";
-  if (/non arrivata in tempo/i.test(ref.note)) return "Posizione non arrivata in tempo: uso il comune impostato.";
-  if (/Permesso posizione negato/i.test(ref.note)) return "Permesso posizione negato: uso il comune impostato.";
-  return "Posizione non disponibile: uso il comune impostato.";
+  const fallback = ref.source === "cache"
+    ? "uso l'ultima posizione nota." : "uso il comune impostato.";
+  if (/fuori dall'area coperta/i.test(ref.note)) return `Posizione fuori copertura: ${fallback}`;
+  if (/non arrivata in tempo/i.test(ref.note)) return `Posizione non arrivata in tempo: ${fallback}`;
+  if (/Permesso posizione negato/i.test(ref.note)) return `Permesso posizione negato: ${fallback}`;
+  return `Posizione non disponibile: ${fallback}`;
+}
+
+function referenceLabel(ref, full) {
+  if (!ref) return "";
+  if (ref.source === "gps") return full ? "Riferimento: posizione attuale" : "Posizione attuale";
+  if (ref.source === "cache") {
+    const label = `ultima posizione nota ${formatSavedTime(ref.savedAt)}`;
+    return full ? `Riferimento: ${label}` : label;
+  }
+  return full ? `Riferimento: ${ref.place} (comune impostato)` : ref.place;
 }
 
 function baseWidget(ref) {
@@ -211,14 +234,14 @@ function baseWidget(ref) {
   else if (IS_MEDIUM) w.setPadding(9, 14, 8, 14);
   else w.setPadding(14, 18, 12, 18);
 
-  const gps = ref && ref.source === "gps";
+  const gps = ref && (ref.source === "gps" || ref.source === "cache");
   if (IS_SMALL) {
     // Piccolo: solo titolo breve e riferimento essenziale, niente modello
     // ne' nota completa, che ruberebbero spazio ai prezzi.
     addStyledText(w, gps ? "Vicino a te" : "Vicino a casa",
       { size: 11, weight: "semibold", color: "#a7b4c6", minScale: 0.8 });
     if (ref) {
-      addStyledText(w, gps ? "Posizione attuale" : ref.place,
+      addStyledText(w, referenceLabel(ref, false),
         { size: 10, color: "#7e8da1", minScale: 0.75 });
     }
     if (RESOLVED.warning) {
@@ -240,7 +263,7 @@ function baseWidget(ref) {
       { size: 12, weight: "semibold", color: "#a7b4c6", minScale: 0.8 });
     row.addSpacer();
     if (ref) {
-      addStyledText(row, gps ? "Posizione attuale" : ref.place,
+      addStyledText(row, referenceLabel(ref, false),
         { size: 10, color: "#7e8da1", minScale: 0.75 });
     }
     if (RESOLVED.warning) {
@@ -265,9 +288,7 @@ function baseWidget(ref) {
       { size: 11, color: "#ffb224", lineLimit: 2, minScale: 0.8 });
   }
   if (ref) {
-    addStyledText(w, gps
-      ? "Riferimento: posizione attuale"
-      : `Riferimento: ${ref.place} (comune impostato)`,
+    addStyledText(w, referenceLabel(ref, true),
       { size: 11, color: "#7e8da1", minScale: 0.8 });
     if (ref.note) {
       addStyledText(w, ref.note,
@@ -304,15 +325,77 @@ function sanitizePositionError(e) {
   return msg || "errore sconosciuto";
 }
 
-function positionFailureNote(failure) {
-  if (!failure) return "Posizione non disponibile: uso il comune impostato.";
+function positionFailureNote(failure, usingCache) {
+  const fallback = usingCache ? "uso l'ultima posizione nota" : "uso il comune impostato";
+  if (!failure) return `Posizione non disponibile: ${fallback}.`;
   if (failure.kind === "timeout") {
-    return "Posizione non arrivata in tempo (2 tentativi): uso il comune impostato. Riprova eseguendo lo script in Scriptable.";
+    return `Posizione non arrivata in tempo (2 tentativi): ${fallback}. Riprova eseguendo lo script in Scriptable.`;
   }
   if (failure.kind === "permission") {
-    return "Permesso posizione negato a Scriptable: uso il comune impostato. Controlla Impostazioni iOS > Scriptable > Posizione.";
+    return `Permesso posizione negato a Scriptable: ${fallback}. Controlla Impostazioni iOS > Scriptable > Posizione.`;
   }
-  return `Posizione non disponibile (${failure.detail}): uso il comune impostato.`;
+  return `Posizione non disponibile (${failure.detail}): ${fallback}.`;
+}
+
+// Cache ultima posizione: solo sul telefono, nei documenti locali di
+// Scriptable. Serve perche' in Home iOS a volte non fornisce il GPS ai
+// widget anche con permesso corretto, mentre in app di solito riesce.
+const POSITION_CACHE_FILE = "benzina-ultima-posizione.json";
+
+function formatSavedTime(timestamp) {
+  const d = new Date(timestamp);
+  if (!Number.isFinite(d.getTime())) return "--:--";
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function positionCachePath() {
+  if (typeof FileManager === "undefined") return null;
+  try {
+    const fm = FileManager.local();
+    if (!fm || typeof fm.documentsDirectory !== "function" ||
+        typeof fm.joinPath !== "function") return null;
+    return { fm, path: fm.joinPath(fm.documentsDirectory(), POSITION_CACHE_FILE) };
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveLastPosition(position) {
+  const cache = positionCachePath();
+  if (!cache || typeof cache.fm.writeString !== "function") return false;
+  try {
+    cache.fm.writeString(cache.path, JSON.stringify({
+      lat: position.lat,
+      lon: position.lon,
+      savedAt: Date.now(),
+    }));
+    return true;
+  } catch (e) {
+    console.warn("Ultima posizione non salvata:", sanitizePositionError(e));
+    return false;
+  }
+}
+
+function loadLastPosition() {
+  const cache = positionCachePath();
+  if (!cache || typeof cache.fm.fileExists !== "function" ||
+      typeof cache.fm.readString !== "function") return null;
+  try {
+    if (!cache.fm.fileExists(cache.path)) return null;
+    const saved = JSON.parse(cache.fm.readString(cache.path));
+    const lat = saved && saved.lat;
+    const lon = saved && saved.lon;
+    const savedAt = saved && saved.savedAt;
+    const ageMs = Date.now() - savedAt;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) ||
+        Math.abs(lat) > 90 || Math.abs(lon) > 180 ||
+        !Number.isFinite(savedAt) || ageMs < -5 * 60 * 1000 ||
+        ageMs > POSIZIONE_CACHE_MAX_ORE * 60 * 60 * 1000) return null;
+    return { lat, lon, savedAt };
+  } catch (e) {
+    console.warn("Ultima posizione non leggibile:", sanitizePositionError(e));
+    return null;
+  }
 }
 
 // Un tentativo di posizione con accuratezza dichiarata e timeout proprio.
@@ -370,7 +453,10 @@ async function currentPosition() {
   let failure = null;
   for (const setAccuracy of attempts) {
     const result = await positionAttempt(setAccuracy, 10000);
-    if (result.ok) return result;
+    if (result.ok) {
+      saveLastPosition(result);
+      return result;
+    }
     failure = result;
     // Permesso negato: il secondo tentativo darebbe lo stesso esito.
     if (failure.kind === "permission") break;
@@ -434,21 +520,37 @@ async function buildWidget() {
     } else {
       return errorWidget(baseWidget(null), `Posizione fuori dall'area coperta dai dati widget (province: ${(data.province || []).join(", ")}) e comune HOME non coperto.`);
     }
-  } else if (LOCALIZZAZIONE_AUTOMATICA && home) {
-    ref = { ...home, note: positionFailureNote(gps) };
+  } else if (LOCALIZZAZIONE_AUTOMATICA) {
+    const cached = loadLastPosition();
+    if (cached) {
+      const cacheRef = {
+        lat: cached.lat, lon: cached.lon, place: "te", provincia: null,
+        source: "cache", savedAt: cached.savedAt,
+        note: positionFailureNote(gps, true),
+      };
+      const cachePools = poolsFor(data, cacheRef);
+      if (cachePools.some(pool => pool.length > 0)) {
+        ref = cacheRef;
+        pools = cachePools;
+      } else if (home) {
+        ref = { ...home, note: `Ultima posizione nota fuori dall'area coperta dai dati widget (${(data.province || []).join(", ")}): mostro ${HOME.comune}.` };
+      }
+    } else if (home) {
+      ref = { ...home, note: positionFailureNote(gps, false) };
+    }
   }
   if (!ref) {
     return errorWidget(baseWidget(null), `Comune ${HOME.comune} (${HOME.provincia}) non coperto dal JSON leggero (province: ${(data.province || []).join(", ")}).`);
   }
   const w = baseWidget(ref);
-  const place = ref.source === "gps" ? "te" : ref.place;
+  const place = (ref.source === "gps" || ref.source === "cache") ? "te" : ref.place;
   const LABEL = { benzina: "Benzina", gasolio: "Gasolio", gpl: "GPL", metano: "Metano" };
   const fuels = ACTIVE_FUELS.slice(0, 2);
   if (fuels.length === 0) return errorWidget(w, "Nessun carburante configurato in testa allo script.");
   const biFuel = fuels.length > 1;
 
   function savingInfo(cfg, best, key) {
-    const mediaProvincia = ref.source === "gps" ? (best.p || HOME.provincia) : HOME.provincia;
+    const mediaProvincia = (ref.source === "gps" || ref.source === "cache") ? (best.p || HOME.provincia) : HOME.provincia;
     const media = data.medie_provinciali?.[mediaProvincia]?.[key]?.media;
     if (media == null) return null;
     const saving = (media - best.pr[key]) * cfg.litri;
@@ -476,7 +578,7 @@ async function buildWidget() {
       addStyledText(parent, label, {
         size: IS_SMALL ? 11 : 12, weight: "semibold", color: "#a7b4c6", minScale: 0.8,
       });
-      addStyledText(parent, ref.source === "gps"
+      addStyledText(parent, (ref.source === "gps" || ref.source === "cache")
         ? `Nessun distributore entro ${RADIUS_KM} km da te.`
         : `Nessun distributore entro ${RADIUS_KM} km da ${place}.`, {
         size: IS_SMALL ? 11 : 12, color: "#ffb224", lineLimit: 2, minScale: 0.75,

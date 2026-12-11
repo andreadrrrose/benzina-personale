@@ -55,12 +55,18 @@ tutta l'Italia.
   `LOCALIZZAZIONE_AUTOMATICA = true` (default): il widget usa la
   posizione attuale dell'iPhone (al primo uso iOS chiede il permesso per
   Scriptable) e cerca entro il raggio impostato, dichiarando
-  "Riferimento: posizione attuale". Se il permesso è negato, la
-  posizione non è disponibile o è fuori dalle province coperte dal JSON
-  leggero (TV, VE, PD, VI, BL, PN, UD), ripiega sul comune `HOME` e lo
-  dichiara nel widget. Le coordinate restano sul telefono: servono solo
-  per le distanze in locale, nessun invio a server oltre al download
-  prezzi già esistente. Con `false` usa sempre il comune `HOME`.
+  "Riferimento: posizione attuale". Quando la posizione riesce, coordinate
+  e ora vengono salvate solo sul telefono in
+  `benzina-ultima-posizione.json` nei documenti locali di Scriptable: in
+  Home iOS a volte non fornisce il GPS ai widget anche con permesso
+  corretto, mentre eseguendo lo script dentro Scriptable di solito riesce.
+  Se nel widget il GPS fallisce, viene riusata l'ultima posizione nota se
+  ha meno di 12 ore, dichiarata come "ultima posizione nota HH:MM"; se è
+  più vecchia, assente o fuori dalle province coperte dal JSON leggero
+  (TV, VE, PD, VI, BL, PN, UD), ripiega sul comune `HOME` dichiarando il
+  motivo. Le coordinate restano sul telefono: servono solo per le distanze
+  in locale, nessun invio a server oltre al download prezzi già esistente.
+  Con `false` usa sempre il comune `HOME`.
 - **La tua auto**: ricerca modello da un database locale di 57 modelli
   diffusi in Italia (incluse versioni bi-fuel GPL/metano): la selezione
   imposta carburanti e capacità serbatoi da schede tecniche pubbliche,
@@ -139,8 +145,11 @@ Nome repo consigliato, neutro: **`benzina-personale`**
    in widget spesso non risponde in tempo anche con il permesso concesso
    ("Mentre usi l'app o i widget" + posizione esatta). Puoi scegliere
    widget piccolo, medio o grande: il layout si adatta alla dimensione.
-   Se la posizione
-   non arriva, il widget ripiega sul comune HOME dichiarando il motivo
+   Esegui lo script una volta dentro Scriptable per salvare l'ultima
+   posizione nota sul telefono: il widget in Home la riusa per 12 ore se
+   iOS non gli concede il GPS. Quando cambi zona e il widget non aggiorna
+   la posizione, rieseguilo in app. Se non c'è una posizione salvata
+   recente, il widget ripiega sul comune HOME dichiarando il motivo
    (timeout, permesso negato o errore) senza mostrare coordinate.
 
 ## Riusarlo per un altro comune
