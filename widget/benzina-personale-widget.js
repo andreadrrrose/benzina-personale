@@ -1,5 +1,6 @@
 // Benzina personale — widget Scriptable (uso personale, non commerciale)
-// Mostra il distributore piu' economico vicino a casa, con il risparmio
+// Mostra il distributore piu' economico vicino a te (o al comune impostato),
+// con il risparmio
 // calcolato sui tuoi litri. Dati: open data MIMIT Osservaprezzi carburanti,
 // licenza IODL 2.0. Prezzi autodichiarati dai gestori, in vigore alle 8:00
 // della data indicata nel JSON: possono differire dal prezzo alla pompa.
@@ -22,13 +23,26 @@
 //    reale: la data prezzi nel widget dice sempre quanto sono freschi.
 //
 // ============================ CONFIGURAZIONE ==============================
+// LOCALIZZAZIONE AUTOMATICA: true = il widget prova a usare la posizione
+// attuale dell'iPhone, cosi' si adatta a dove ti trovi. Al primo uso iOS
+// chiede il permesso di posizione per Scriptable: se lo neghi, o se la
+// posizione non e' disponibile o e' fuori dalle province coperte dai dati
+// leggeri (TV, VE, PD, VI, BL, PN, UD), il widget ripiega automaticamente
+// sul comune HOME qui sotto, senza bloccarsi, e dichiara nel widget quale
+// riferimento sta usando. Le coordinate restano sul telefono: servono solo
+// a calcolare le distanze in locale e non vengono inviate a nessun server;
+// l'unica rete usata e' il download dei prezzi gia' esistente.
+// Metti false per usare sempre e solo il comune HOME.
+const LOCALIZZAZIONE_AUTOMATICA = true;
 // URL base del sito personale su Netlify, SENZA slash finale.
 // >>> DA SOSTITUIRE dopo il deploy con l'URL vero, es:
 //     const SITE_URL = "https://nome-scelto.netlify.app";
 const SITE_URL = "https://benzina-carbonera.netlify.app";
-// Il tuo comune e provincia (devono essere nelle province coperte dal
-// JSON leggero: TV, VE, PD, VI, BL, PN, UD). In alternativa coordinate:
-// se imposti lat/lon, il comune viene ignorato.
+// Comune di riserva (fallback) e provincia: usato se la localizzazione
+// automatica e' spenta, negata, non disponibile o fuori copertura.
+// Deve essere nelle province coperte dal JSON leggero:
+// TV, VE, PD, VI, BL, PN, UD. In alternativa coordinate fisse:
+// se imposti lat/lon, il comune viene ignorato come riferimento HOME.
 const HOME = { comune: "Carbonera", provincia: "TV", lat: null, lon: null };
 // MODELLO auto: nome ESATTO come nel database del sito (sezione
 // "La tua auto", che dopo la selezione ti mostra la riga pronta da
@@ -53,7 +67,7 @@ const FUELS = [
   { fuel: "benzina", mode: "self", litri: 37 },
   { fuel: "gpl", mode: "self", litri: 32 },
 ];
-// Raggio di ricerca dal centro del comune, in km.
+// Raggio di ricerca dalla posizione attuale o dal centro del comune, in km.
 const RADIUS_KM = 15;
 // ==========================================================================
 
@@ -153,11 +167,11 @@ function distKm(a, b, c, d) {
 }
 const fmt = (n, dec) => n.toFixed(dec).replace(".", ",");
 
-function baseWidget() {
+function baseWidget(ref) {
   const w = new ListWidget();
   w.backgroundColor = new Color("#070b12");
   w.setPadding(14, 16, 14, 16);
-  const title = w.addText("Benzina vicino a casa");
+  const title = w.addText(ref && ref.source === "gps" ? "Benzina vicino a te" : "Benzina vicino a casa");
   title.textColor = new Color("#a7b4c6");
   title.font = Font.semiboldSystemFont(12);
   if (RESOLVED.model) {
@@ -171,6 +185,20 @@ function baseWidget() {
     warn.textColor = new Color("#ffb224");
     warn.font = Font.systemFont(11);
     warn.lineLimit = 3;
+  }
+  if (ref) {
+    const refLine = w.addText(ref.source === "gps"
+      ? "Riferimento: posizione attuale"
+      : `Riferimento: ${ref.place} (comune impostato)`);
+    refLine.textColor = new Color("#7e8da1");
+    refLine.font = Font.systemFont(11);
+    refLine.lineLimit = 1;
+    if (ref.note) {
+      const note = w.addText(ref.note);
+      note.textColor = new Color("#ffb224");
+      note.font = Font.systemFont(11);
+      note.lineLimit = 3;
+    }
   }
   w.addSpacer(4);
   return w;
@@ -187,47 +215,100 @@ function errorWidget(w, msg) {
   return w;
 }
 
+
+async function currentPosition() {
+  if (!LOCALIZZAZIONE_AUTOMATICA) return null;
+  if (typeof Location === "undefined" || !Location.current) return null;
+  try {
+    if (Location.setAccuracyToHundredMeters) Location.setAccuracyToHundredMeters();
+    const pos = await Promise.race([
+      Location.current(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("timeout posizione")), 8000)),
+    ]);
+    const lat = pos && (pos.latitude != null ? pos.latitude : pos.lat);
+    const lon = pos && (pos.longitude != null ? pos.longitude : pos.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+    return { lat, lon };
+  } catch (e) {
+    // Permesso negato, posizione spenta o timeout: nessun errore bloccante,
+    // si ripiega sul comune HOME.
+    return null;
+  }
+}
+
+function homeReference(data) {
+  if (HOME.lat != null && HOME.lon != null) {
+    return { lat: HOME.lat, lon: HOME.lon, place: HOME.comune, provincia: HOME.provincia, source: "home", note: null };
+  }
+  const c = (data.comuni || []).find(x =>
+    x.comune.toLowerCase() === HOME.comune.toLowerCase() && x.provincia === HOME.provincia);
+  if (!c) return null;
+  return { lat: c.lat, lon: c.lon, place: HOME.comune, provincia: HOME.provincia, source: "home", note: null };
+}
+
+function poolsFor(data, ref) {
+  return ACTIVE_FUELS.slice(0, 2).map(cfg => {
+    const key = cfg.fuel + "_" + cfg.mode;
+    return data.impianti
+      .filter(s => s.pr[key] != null && s.lat != null)
+      .map(s => ({ ...s, d: distKm(ref.lat, ref.lon, s.lat, s.lon) }))
+      .filter(s => s.d != null && s.d <= RADIUS_KM)
+      .sort((a, b) => a.pr[key] - b.pr[key]);
+  });
+}
+
 async function buildWidget() {
-  const w = baseWidget();
   let data;
   try {
     const req = new Request(DATA_URL);
     req.timeoutInterval = 20;
     data = await req.loadJSON();
   } catch (e) {
-    return errorWidget(w, "Dati non raggiungibili (rete o URL da sostituire). Nessun prezzo mostrato, per non darti numeri vecchi.");
+    return errorWidget(baseWidget(null), "Dati non raggiungibili (rete o URL da sostituire). Nessun prezzo mostrato, per non darti numeri vecchi.");
   }
   if (!data || !Array.isArray(data.impianti)) {
-    return errorWidget(w, "Dati in formato inatteso. Nessun prezzo mostrato.");
+    return errorWidget(baseWidget(null), "Dati in formato inatteso. Nessun prezzo mostrato.");
   }
 
-  // Centro di riferimento: coordinate impostate o centroide del comune.
-  let lat = HOME.lat, lon = HOME.lon, place = HOME.comune;
-  if (lat == null || lon == null) {
-    const c = (data.comuni || []).find(x =>
-      x.comune.toLowerCase() === HOME.comune.toLowerCase() && x.provincia === HOME.provincia);
-    if (!c) {
-      return errorWidget(w, `Comune ${HOME.comune} (${HOME.provincia}) non coperto dal JSON leggero (province: ${(data.province || []).join(", ")}).`);
+  // Riferimento: posizione attuale se disponibile e coperta dai dati,
+  // altrimenti comune HOME. Le coordinate non lasciano il telefono.
+  const home = homeReference(data);
+  let ref = home;
+  let pools = home ? poolsFor(data, home) : null;
+  const gps = await currentPosition();
+  if (gps) {
+    const gpsRef = { lat: gps.lat, lon: gps.lon, place: "te", provincia: null, source: "gps", note: null };
+    const gpsPools = poolsFor(data, gpsRef);
+    if (gpsPools.some(pool => pool.length > 0)) {
+      ref = gpsRef;
+      pools = gpsPools;
+    } else if (home) {
+      ref = { ...home, note: `Posizione fuori dall'area coperta dai dati widget (${(data.province || []).join(", ")}): mostro ${HOME.comune}.` };
+    } else {
+      return errorWidget(baseWidget(null), `Posizione fuori dall'area coperta dai dati widget (province: ${(data.province || []).join(", ")}) e comune HOME non coperto.`);
     }
-    lat = c.lat; lon = c.lon;
+  } else if (LOCALIZZAZIONE_AUTOMATICA && home) {
+    ref = { ...home, note: "Posizione non disponibile o permesso negato: uso il comune impostato." };
   }
+  if (!ref) {
+    return errorWidget(baseWidget(null), `Comune ${HOME.comune} (${HOME.provincia}) non coperto dal JSON leggero (province: ${(data.province || []).join(", ")}).`);
+  }
+  const w = baseWidget(ref);
+  const place = ref.source === "gps" ? "te" : ref.place;
 
   const LABEL = { benzina: "Benzina", gasolio: "Gasolio", gpl: "GPL", metano: "Metano" };
   let shown = 0;
-  for (const cfg of ACTIVE_FUELS.slice(0, 2)) {
+  for (const [idx, cfg] of ACTIVE_FUELS.slice(0, 2).entries()) {
     const key = cfg.fuel + "_" + cfg.mode;
-    const pool = data.impianti
-      .filter(s => s.pr[key] != null && s.lat != null)
-      .map(s => ({ ...s, d: distKm(lat, lon, s.lat, s.lon) }))
-      .filter(s => s.d != null && s.d <= RADIUS_KM)
-      .sort((a, b) => a.pr[key] - b.pr[key]);
-    const best = pool[0];
+    const best = pools[idx][0];
     if (shown > 0) w.addSpacer(8);
     const head = w.addText(LABEL[cfg.fuel] + " " + cfg.mode);
     head.textColor = new Color("#a7b4c6");
     head.font = Font.semiboldSystemFont(11);
     if (!best) {
-      const none = w.addText(`Nessun distributore entro ${RADIUS_KM} km da ${place}.`);
+      const none = w.addText(ref.source === "gps"
+        ? `Nessun distributore ${LABEL[cfg.fuel]} entro ${RADIUS_KM} km da te.`
+        : `Nessun distributore entro ${RADIUS_KM} km da ${place}.`);
       none.textColor = new Color("#ffb224");
       none.font = Font.systemFont(12);
       none.lineLimit = 2;
@@ -248,13 +329,14 @@ async function buildWidget() {
       addr.font = Font.systemFont(11);
       addr.lineLimit = 1;
     }
-    const media = data.medie_provinciali?.[HOME.provincia]?.[key]?.media;
+    const mediaProvincia = ref.source === "gps" ? (best.p || HOME.provincia) : HOME.provincia;
+    const media = data.medie_provinciali?.[mediaProvincia]?.[key]?.media;
     if (media != null) {
       const saving = (media - best.pr[key]) * cfg.litri;
       const unitQty = cfg.fuel === "metano" ? "kg" : "litri";
       const txt = saving > 0.005
-        ? `Risparmi ${fmt(saving, 2)} € su ${fmt(cfg.litri, cfg.litri % 1 ? 1 : 0)} ${unitQty} vs media ${HOME.provincia}`
-        : `In linea con la media ${HOME.provincia} (${fmt(media, 3)} ${unit})`;
+        ? `Risparmi ${fmt(saving, 2)} € su ${fmt(cfg.litri, cfg.litri % 1 ? 1 : 0)} ${unitQty} vs media ${mediaProvincia}`
+        : `In linea con la media ${mediaProvincia} (${fmt(media, 3)} ${unit})`;
       const sv = w.addText(txt);
       sv.textColor = new Color("#b8f135");
       sv.font = Font.systemFont(12);

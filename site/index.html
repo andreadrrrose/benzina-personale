@@ -119,6 +119,7 @@ select,input[type=number]{width:100%;padding:14px;font-size:1rem;font-weight:650
   border:1.5px solid var(--line);border-radius:14px;outline:none;background:#0a111d;min-height:52px}
 select:focus,input[type=number]:focus{border-color:var(--lime);box-shadow:0 0 0 4px rgba(184,241,53,.16)}
 .fuel-blocks{display:grid;grid-template-columns:1fr 1fr;gap:14px}.fuel-blocks.single{grid-template-columns:1.25fr .75fr}@media(max-width:620px){.fuel-blocks{grid-template-columns:1fr}}
+.geo-status{color:var(--muted);font-size:.9rem;line-height:1.55;margin:10px 0 0}.geo-status b{color:var(--lime)}
 .field-err{color:var(--red);font-size:.9rem;font-weight:700;display:none;margin-top:10px;line-height:1.5}
 .btn{border:0;background:var(--lime);color:var(--lime-ink);padding:13px 18px;border-radius:999px;
   font-size:.97rem;font-weight:850;cursor:pointer;min-height:48px;transition:transform .18s,filter .18s}
@@ -195,6 +196,10 @@ footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
           <input type="search" id="q" placeholder="Es. Carbonera, Treviso, Milano…" autocomplete="off">
         </div>
         <ul class="suggest" id="suggest"></ul>
+        <div class="actions">
+          <button class="btn secondary" id="geo-btn" type="button">Usa la mia posizione</button>
+        </div>
+        <p class="geo-status" id="geo-status" role="status">Oppure cerca un comune: la posizione viene chiesta solo se tocchi il pulsante e resta in questa pagina, senza invio a server.</p>
         <div class="row">
           <div class="seg" id="fuels" aria-label="Carburante">
             <button data-f="benzina" class="on">Benzina</button>
@@ -211,7 +216,7 @@ footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
 
       <section class="card" id="summary" hidden aria-label="Miglior prezzo">
         <h2 id="summary-title"></h2>
-        <p class="sub">Il prezzo migliore trovato nel comune e entro 15 km, confrontato con le medie ufficiali.</p>
+        <p class="sub" id="summary-sub">Il prezzo migliore trovato nel comune e entro 15 km, confrontato con le medie ufficiali.</p>
         <div id="summary-stats"></div>
         <p class="note" id="saving-note"></p>
       </section>
@@ -225,7 +230,7 @@ footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
           </div>
         </div>
         <div id="results"></div>
-        <p class="note">Distanza dal centro del comune cercato, quando le coordinate sono disponibili. Il confronto è con la media provinciale dello stesso carburante e modalità. Controlla sempre il prezzo esposto al distributore prima di fare rifornimento.</p>
+        <p class="note" id="distance-note">Distanza dal centro del comune cercato, quando le coordinate sono disponibili. Il confronto è con la media provinciale dello stesso carburante e modalità. Controlla sempre il prezzo esposto al distributore prima di fare rifornimento.</p>
       </section>
     </div>
 
@@ -333,7 +338,7 @@ async function fetchJSON(path){
  }
  throw lastErr||new Error(path);
 }
-let comuni=[],stats=null,meta=null,sel=null,fuel='benzina',mode='self',sortMode='prezzo',provCache={},dataFromCache=false;
+let comuni=[],stats=null,meta=null,sel=null,fuel='benzina',mode='self',sortMode='prezzo',provCache={},dataFromCache=false,userPos=null,positionProvinces=[];
 
 const CAR_PRESETS={
  piccola:{label:'utilitaria / piccola',litri:40,kg:12},
@@ -551,21 +556,60 @@ q.addEventListener('input',()=>{
  sug.style.display=hits.length?'block':'none';
  sug.querySelectorAll('li').forEach(li=>li.onclick=()=>{sug.style.display='none';select(comuni[+li.dataset.i]);});
 });
-async function select(c){
- sel=c;q.value=`${c.comune} (${c.provincia})`;
- if(!provCache[c.provincia]){provCache[c.provincia]=await fetchJSON(`province/${c.provincia}.json`);
-  if(dataFromCache&&meta)showOffline();}
+async function ensureProvinces(list){
+ const missing=[...new Set(list)].filter(pr=>!provCache[pr]);
+ await Promise.all(missing.map(async pr=>{provCache[pr]=await fetchJSON(`province/${pr}.json`);}));
+ if(missing.length&&dataFromCache&&meta)showOffline();
+}
+async function select(c,opts={}){
+ sel=c;
+ if(!opts.keepPosition){userPos=null;positionProvinces=[];
+  $('#geo-status').textContent='Riferimento: comune cercato. Tocca "Usa la mia posizione" per i distributori entro 15 km da te.';}
+ q.value=`${c.comune} (${c.provincia})`;
+ await ensureProvinces(opts.provinces||[c.provincia]);
  render();
 }
+function useMyPosition(){
+ const status=$('#geo-status');
+ if(!('geolocation' in navigator)){
+  status.textContent='Posizione non disponibile in questo browser: resto sul comune scelto.';return;}
+ status.textContent='Chiedo la posizione al browser…';
+ navigator.geolocation.getCurrentPosition(async pos=>{
+  const lat=pos.coords.latitude,lon=pos.coords.longitude;
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)){
+   status.textContent='Posizione non valida: resto sul comune scelto.';return;}
+  const ranked=comuni.map(c=>({c,d:distKm(lat,lon,c.lat,c.lon)}))
+   .filter(x=>x.d!=null).sort((a,b)=>a.d-b.d);
+  const nearest=ranked[0];
+  if(!nearest||nearest.d>30){
+   status.textContent='Posizione fuori dall\'area coperta dai dati: resto sul comune scelto.';return;}
+  userPos={lat,lon};
+  positionProvinces=[...new Set(ranked.filter(x=>x.d<=30).map(x=>x.c.provincia).concat(nearest.c.provincia))];
+  try{
+   await select(nearest.c,{keepPosition:true,provinces:positionProvinces});
+   status.innerHTML=`<b>Posizione attiva</b> vicino a ${esc(nearest.c.comune)} (${esc(nearest.c.provincia)}): risultati entro 15 km da te. Coordinate usate solo in questa pagina, nessun invio a server.`;
+  }catch(e){
+   userPos=null;positionProvinces=[];
+   status.textContent='Dati della zona non raggiungibili: resto sul comune scelto.';
+   render();
+  }
+ },err=>{
+  status.textContent=err&&err.code===1
+   ?'Permesso posizione negato: resto sul comune scelto. Puoi riattivarlo nelle impostazioni del browser.'
+   :'Posizione non disponibile: resto sul comune scelto.';
+ },{timeout:10000,maximumAge:300000,enableHighAccuracy:false});
+}
+$('#geo-btn').addEventListener('click',useMyPosition);
 function render(){
  renderNational();
  if(!sel)return;
 
- const all=provCache[sel.provincia]||[];
+ const all=userPos?positionProvinces.flatMap(pr=>provCache[pr]||[]):(provCache[sel.provincia]||[]);
+ const refLat=userPos?userPos.lat:sel.lat,refLon=userPos?userPos.lon:sel.lon;
  function candidatesFor(f){
   const k=f+'_'+mode;
-  const wp=all.filter(s=>s.prezzi[k]).map(s=>({...s,prezzo:s.prezzi[k].prezzo,dist:distKm(sel.lat,sel.lon,s.lat,s.lon)}));
-  return wp.filter(s=>s.comune===sel.comune||(s.dist!=null&&s.dist<=15));
+  const wp=all.filter(s=>s.prezzi[k]).map(s=>({...s,prezzo:s.prezzi[k].prezzo,dist:distKm(refLat,refLon,s.lat,s.lon)}));
+  return userPos?wp.filter(s=>s.dist!=null&&s.dist<=15):wp.filter(s=>s.comune===sel.comune||(s.dist!=null&&s.dist<=15));
  }
  const candidates=candidatesFor(fuel);
  const byPrice=[...candidates].sort((a,b)=>a.prezzo-b.prezzo);
@@ -579,9 +623,14 @@ function render(){
  const cq=carQuantity();
  $('#summary').hidden=false;$('#results-card').hidden=false;
  const bifuel=car.fuels.length>1;
- $('#summary-title').textContent=bifuel
-   ?`${sel.comune} (${sel.provincia}) · bi-fuel ${car.fuels.map(c=>FUEL_LABEL[c.fuel]).join(' + ')} ${mode}`
-   :`${sel.comune} (${sel.provincia}) · ${fuel} ${mode}`;
+ $('#summary-title').textContent=(userPos?`Vicino a te · ${sel.comune} (${sel.provincia})`:`${sel.comune} (${sel.provincia})`)
+   +(bifuel?` · bi-fuel ${car.fuels.map(c=>FUEL_LABEL[c.fuel]).join(' + ')} ${mode}`:` · ${fuel} ${mode}`);
+ $('#summary-sub').textContent=userPos
+   ?'Il prezzo migliore entro 15 km dalla tua posizione attuale, confrontato con le medie ufficiali. Coordinate usate solo in questa pagina.'
+   :'Il prezzo migliore trovato nel comune e entro 15 km, confrontato con le medie ufficiali.';
+ $('#distance-note').textContent=userPos
+   ?'Distanza dalla tua posizione attuale, calcolata in questa pagina senza inviare coordinate a server. Il confronto è con la media provinciale dello stesso carburante e modalità. Controlla sempre il prezzo esposto al distributore prima di fare rifornimento.'
+   :'Distanza dal centro del comune cercato, quando le coordinate sono disponibili. Il confronto è con la media provinciale dello stesso carburante e modalità. Controlla sempre il prezzo esposto al distributore prima di fare rifornimento.';
  function fuelBlock(cfg){
   const f=cfg.fuel,k=f+'_'+mode,u=f==='metano'?'€/kg':'€/l';
   const cand=candidatesFor(f).sort((a,b)=>a.prezzo-b.prezzo);
@@ -594,7 +643,7 @@ function render(){
   return `<div class="bento">
     <div class="k">Più economico ${FUEL_LABEL[f]} vicino a ${esc(sel.comune)}</div>
     <div class="big-price">${b?fmt(b.prezzo):'—'}<small> ${u}</small></div>
-    <div class="who">${b?`${esc(b.bandiera||'Distributore')} · ${esc(b.comune)}${b.dist!=null?` · ${fmt(b.dist,1)} km dal centro`:''}`:`Nessun distributore ${FUEL_LABEL[f]} ${mode} nel comune e entro 15 km`}</div>
+    <div class="who">${b?`${esc(b.bandiera||'Distributore')} · ${esc(b.comune)}${b.dist!=null?` · ${fmt(b.dist,1)} km ${userPos?'da te':'dal centro'}`:''}`:userPos?`Nessun distributore ${FUEL_LABEL[f]} ${mode} entro 15 km da te`:`Nessun distributore ${FUEL_LABEL[f]} ${mode} nel comune e entro 15 km`}</div>
     ${save!=null&&save>0?`<span class="badge-save">Risparmi ${fmt(save,2)} € ${basis}</span>`:''}
     <div class="det" style="margin-top:10px">${ps?`Media provincia ${esc(sel.provincia)}: ${fmt(ps.media)} ${u}`:''}</div>
    </div>`;
@@ -619,8 +668,8 @@ function render(){
    ?(saveBest>0
      ?`Calcolatore: ${basis} al distributore più economico risparmi circa ${fmt(saveBest,2)} € rispetto alla media provinciale (${fmt(provStats.media)} ${unit}).`
      :'Il distributore più economico trovato è in linea con la media provinciale.')
-   :'Nessun prezzo trovato per questa combinazione nel comune e nei dintorni (15 km). Prova servito invece di self, o un altro carburante.';
- $('#results-title').textContent=`I più economici ${FUEL_LABEL[fuel]} a ${sel.comune} e dintorni`;
+   :userPos?'Nessun prezzo trovato per questa combinazione entro 15 km da te. Prova servito invece di self, un altro carburante o cerca un comune.':'Nessun prezzo trovato per questa combinazione nel comune e nei dintorni (15 km). Prova servito invece di self, o un altro carburante.';
+ $('#results-title').textContent=userPos?`I più economici ${FUEL_LABEL[fuel]} vicino a te`:`I più economici ${FUEL_LABEL[fuel]} a ${sel.comune} e dintorni`;
  $('#results').innerHTML=list.map((s,i)=>{
    const delta=provStats?provStats.media-s.prezzo:null;
    const save=delta!=null?delta*cq.qty:null;
@@ -629,7 +678,7 @@ function render(){
    <div><div class="price">${fmt(s.prezzo)}<small> ${unit}</small></div>
    ${delta!=null?`<span class="delta ${delta<0?'over':''}">${delta>=0?'−':'+'}${fmt(Math.abs(delta))} ${unit} vs media provincia</span>`:''}</div>
    <div class="meta"><b>${esc(s.bandiera||'Distributore')} · ${esc(s.comune)}</b>
-   <span>${esc(s.indirizzo||'')}${s.dist!=null?` · ${fmt(s.dist,1)} km dal centro`:''} · prezzo comunicato il ${esc(s.prezzi[key()].dt)}</span></div>
+   <span>${esc(s.indirizzo||'')}${s.dist!=null?` · ${fmt(s.dist,1)} km ${userPos?'da te':'dal centro'}`:''} · prezzo comunicato il ${esc(s.prezzi[key()].dt)}</span></div>
    <div class="save">${save!=null&&save>0?'−'+fmt(save,2)+' €':'—'}<small>su ${fmt(cq.qty,0)} ${quantityUnit()}</small></div>
  </div>`;}).join('')||'<p class="note">Nessun distributore con questo prezzo.</p>';
 }

@@ -19,7 +19,13 @@ tutta l'Italia.
   crollano, niente commit: restano i dati precedenti con la loro data) e
   committa solo se i dati sono cambiati. Nessun segreto da configurare:
   usa il `GITHUB_TOKEN` automatico, con permessi minimi `contents: write`.
-- **Sito**: statico, mobile-first, PWA installabile in Home
+- **Sito**: statico, mobile-first, PWA installabile in Home. Pulsante
+  "Usa la mia posizione": il permesso viene chiesto dal browser solo al
+  clic, i risultati sono entro 15 km dalla posizione attuale (anche
+  caricando le province vicine) e il riferimento usato è dichiarato in
+  pagina. Se il permesso è negato o la posizione non è disponibile, resta
+  il comune cercato. Le coordinate sono usate solo per calcolare le
+  distanze nella pagina e non vengono inviate a server.
   (`site/index.html`, nessun framework). È deployato una volta su Netlify
   e legge i JSON freschi dall'URL raw di questo repo (`DATA_BASE` in
   `site/index.html`), così i commit giornalieri dei dati non redeployano
@@ -42,6 +48,15 @@ tutta l'Italia.
   su un rifornimento abituale invece che sul pieno; se `MODELLO` è vuoto
   o non viene trovato, il widget usa la configurazione manuale `FUELS`
   (default generico benzina+GPL) e segnala l'avviso.
+  `LOCALIZZAZIONE_AUTOMATICA = true` (default): il widget usa la
+  posizione attuale dell'iPhone (al primo uso iOS chiede il permesso per
+  Scriptable) e cerca entro il raggio impostato, dichiarando
+  "Riferimento: posizione attuale". Se il permesso è negato, la
+  posizione non è disponibile o è fuori dalle province coperte dal JSON
+  leggero (TV, VE, PD, VI, BL, PN, UD), ripiega sul comune `HOME` e lo
+  dichiara nel widget. Le coordinate restano sul telefono: servono solo
+  per le distanze in locale, nessun invio a server oltre al download
+  prezzi già esistente. Con `false` usa sempre il comune `HOME`.
 - **La tua auto**: ricerca modello da un database locale di 57 modelli
   diffusi in Italia (incluse versioni bi-fuel GPL/metano): la selezione
   imposta carburanti e capacità serbatoi da schede tecniche pubbliche,
@@ -112,7 +127,9 @@ Nome repo consigliato, neutro: **`benzina-personale`**
    del serbatoio vengono dal database modelli dello script, senza
    regolare i litri a mano (override facoltativo `LITRI_ABITUALI`).
    Per condividerlo con ragazza e amici: manda il file, ognuno cambia
-   solo comune e modello (comune nelle province coperte dal JSON leggero).
+   solo comune di riserva e modello (comune nelle province coperte dal
+   JSON leggero). Con la localizzazione automatica attiva, il widget si
+   adatta a dove si trova il telefono entro le province coperte.
 
 ## Riusarlo per un altro comune
 
