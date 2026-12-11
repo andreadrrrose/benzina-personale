@@ -1,0 +1,21 @@
+# CSV MIMIT grezzi: rigenerabili con scripts/build_data.py, non servono nel repo
+data/*.csv
+!data/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+
+# Sistema operativo / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Netlify locale
+.netlify/
+
+# File personali o temporanei
+*.zip
+.env
+.env.*

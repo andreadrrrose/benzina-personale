@@ -1,0 +1,120 @@
+# Benzina personale
+
+Strumento **a uso personale** per trovare il distributore più economico
+vicino a casa e sapere quanto si risparmia sul proprio pieno. Non è un
+servizio pubblico né commerciale: niente account, niente analytics, pagina
+`noindex`. Si apre su Carbonera (TV) e dintorni, ma la ricerca comune copre
+tutta l'Italia.
+
+## Come funziona
+
+- **Dati**: open data MIMIT, Osservaprezzi carburanti (dataset "Carburanti:
+  prezzi praticati e anagrafica degli impianti"), licenza **IODL 2.0** con
+  attribuzione al Ministero delle Imprese e del Made in Italy:
+  https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti
+- **Aggiornamento automatico giornaliero**: il workflow GitHub Actions in
+  `.github/workflows/aggiorna-prezzi.yml` scarica ogni mattina i due CSV
+  MIMIT, rigenera i JSON in `site/data/` con `scripts/build_data.py`,
+  li sottopone al controllo di sanità `scripts/check_data.py` (se i numeri
+  crollano, niente commit: restano i dati precedenti con la loro data) e
+  committa solo se i dati sono cambiati. Nessun segreto da configurare:
+  usa il `GITHUB_TOKEN` automatico, con permessi minimi `contents: write`.
+- **Sito**: statico, mobile-first, PWA installabile in Home
+  (`site/index.html`, nessun framework). È deployato una volta su Netlify
+  e legge i JSON freschi dall'URL raw di questo repo (`DATA_BASE` in
+  `site/index.html`), così i commit giornalieri dei dati non redeployano
+  il sito e non consumano crediti Netlify. Se l'URL raw non risponde,
+  ripiega sui JSON inclusi nel deploy, mostrando sempre la data prezzi.
+- **Widget iPhone**: `widget/benzina-personale-widget.js`, script per
+  l'app gratuita Scriptable. Mostra il distributore più economico vicino
+  al comune configurato, prezzo, distanza, risparmio sui propri litri
+  rispetto alla media provinciale e data prezzi. Legge `site/data/widget.json`
+  (JSON leggero, province TV, VE, PD, VI, BL, PN, UD) dall'URL raw del repo.
+- **La tua auto**: tipologia con preset in litri dichiarati come stime,
+  capacità serbatoio e litri abituali facoltativi; il risparmio si calcola
+  sui litri effettivamente acquistati. La scelta resta solo in
+  `localStorage` sul dispositivo.
+
+## Limiti da sapere
+
+- I prezzi sono **autodichiarati dai gestori** e si riferiscono alle
+  **ore 8:00 del giorno di estrazione** indicato nel sito e nel widget:
+  alla pompa possono differire. Controlla sempre il prezzo esposto.
+- Solo carburanti standard (benzina, gasolio, GPL, metano): i "speciali"
+  di bandiera sono esclusi. Metano in €/kg, altri carburanti in €/litro.
+- Prezzi comunicati da oltre 30 giorni prima dell'estrazione e prezzi
+  fuori intervallo di sanità sono esclusi dalla pipeline.
+- Il repo è pubblico perché sito e widget devono leggere i JSON via URL
+  raw senza token. Nel repo ci sono solo codice e dati open MIMIT: nessun
+  dato personale. Anche il link del sito Netlify è pubblico per chi lo
+  conosce (`noindex` non è una password): condividilo solo con chi vuoi.
+
+## Messa in funzione (una volta sola)
+
+Nome repo consigliato, neutro: **`benzina-personale`**
+(alternativa: `prezzi-carburanti-personale`).
+
+1. Crea un repo **pubblico** su GitHub con quel nome, senza README,
+   licenza o .gitignore iniziali (sono già in questa cartella).
+2. Carica tutto il contenuto di questa cartella nel repo, branch `main`:
+   - da web: "uploading an existing file" e trascina file e cartelle
+     (attenzione: la cartella `.github` deve arrivare nel repo, altrimenti
+     il workflow non parte);
+   - oppure con git:
+     ```bash
+     git init -b main
+     git add .
+     git commit -m "Benzina personale: sito, pipeline e aggiornamento automatico"
+     git remote add origin https://github.com/andreadrrrose/benzina-personale.git
+     git push -u origin main
+     ```
+3. Su GitHub apri la scheda **Actions** e abilita i workflow se richiesto.
+   Poi lancia una prima volta a mano **Aggiorna prezzi MIMIT** con
+   "Run workflow" e verifica che finisca verde e crei un commit
+   "Prezzi MIMIT aggiornati (estrazione …)" in `site/data/`.
+   Da lì in poi parte da solo ogni mattina (05:30 UTC, cioè circa 06:30
+   con ora solare e 07:30 con ora legale in Italia).
+4. Sostituisci i segnaposto `andreadrrrose/benzina-personale` con il tuo utente GitHub e il
+   nome del repo in due punti, poi committa la modifica:
+   - `DATA_BASE` in `site/index.html`
+     (`https://raw.githubusercontent.com/andreadrrrose/benzina-personale/main/site/data/`);
+   - `DATA_URL_OVERRIDE` in `widget/benzina-personale-widget.js`.
+5. Deploya il sito su Netlify **una volta**: trascina la cartella `site/`
+   su https://app.netlify.com/drop (da loggato), dai al sito un nome
+   neutro, es. `benzina-carbonera`. Non serve collegare Netlify al repo:
+   i dati arrivano dall'URL raw GitHub. Se preferisci collegarlo, il
+   `netlify.toml` in root pubblica `site/` e salta il redeploy quando
+   cambiano solo i dati, così i commit giornalieri non consumano crediti.
+6. Apri l'URL Netlify sul telefono, verifica che si apra su Carbonera con
+   la data prezzi di oggi, poi "Aggiungi a Home" da Safari.
+7. Widget: installa Scriptable, incolla
+   `widget/benzina-personale-widget.js`, imposta `SITE_URL` con l'URL
+   Netlify e controlla comune, carburante e litri in testa allo script.
+   Per condividerlo con ragazza e amici: manda il file, ognuno cambia
+   solo comune e litri (comune nelle province coperte dal JSON leggero).
+
+## Riusarlo per un altro comune
+
+- Sito: cerca il comune nella barra di ricerca; per cambiare il comune
+  di apertura, modifica la riga `comuni.find(c=>c.comune==='Carbonera'…)`
+  in `site/index.html`.
+- Widget: cambia `HOME` (comune e provincia) e `LITRI` in testa allo
+  script. Se il comune è fuori dalle province del JSON leggero, allarga
+  la lista `widget_provinces` in `scripts/build_data.py` e rigenera.
+
+## Sviluppo locale
+
+```bash
+python3 scripts/build_data.py            # scarica CSV freschi e rigenera i JSON
+python3 scripts/build_data.py --offline  # usa i CSV già in data/
+python3 scripts/check_data.py            # controllo di sanità sui JSON
+bash scripts/update.sh                   # aggiornamento manuale completo
+cd site && python3 -m http.server 8000   # poi http://localhost:8000
+```
+
+I CSV grezzi in `data/` sono rigenerabili e ignorati da git (`.gitignore`).
+
+## Licenza
+
+Codice: MIT (vedi `LICENSE`). Dati prezzi: IODL 2.0, fonte MIMIT
+Osservaprezzi carburanti, come indicato sopra e nel footer del sito.

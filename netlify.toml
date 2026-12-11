@@ -1,0 +1,38 @@
+# Benzina personale - configurazione Netlify (uso personale, noindex)
+# Strada consigliata: sito deployato UNA volta (drag-and-drop della cartella
+# site/) e dati giornalieri letti dall'URL raw GitHub (DATA_BASE in
+# site/index.html), cosi' i commit dati non redeployano il sito e non
+# consumano crediti Netlify.
+# Se invece colleghi questo repo a Netlify (build dalla root), publish e'
+# la cartella site/ e la regola ignore qui sotto salta il redeploy quando
+# cambiano solo i dati (site/data/**): redeploy solo per cambi di codice.
+[build]
+  publish = "site"
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site/index.html site/manifest.webmanifest site/sw.js site/robots.txt site/icons netlify.toml"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/data/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+
+[[headers]]
+  for = "/icons/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

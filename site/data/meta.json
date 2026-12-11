@@ -1,0 +1,44 @@
+{
+ "nome_progetto": "Benzina personale (uso personale)",
+ "uso": "personale, non servizio pubblico/commerciale",
+ "data_estrazione": "2026-12-10",
+ "prezzi_in_vigore": "ore 8:00 del 2026-12-10",
+ "fonte": "MIMIT - Osservaprezzi carburanti (open data)",
+ "licenza": "IODL 2.0",
+ "url_dataset": "https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti",
+ "impianti_anagrafica": 23967,
+ "impianti_con_coordinate": 23959,
+ "righe_anagrafica_riparate": 116,
+ "impianti_con_prezzi": 21490,
+ "prezzi_grezzi": 92787,
+ "prezzi_tenuti": 73826,
+ "esclusioni": {
+  "prezzi_tenuti": 73826,
+  "esclusi_carburante_speciale": 18473,
+  "esclusi_prezzo_vecchio": 359,
+  "esclusi_senza_anagrafica": 120,
+  "esclusi_prezzo_anomalo": 9
+ },
+ "criteri_pulizia": {
+  "carburanti": "solo Benzina, Gasolio, GPL, Metano standard; speciali esclusi",
+  "intervalli_prezzo": {
+   "benzina": [
+    1.0,
+    3.0
+   ],
+   "gasolio": [
+    1.0,
+    3.0
+   ],
+   "gpl": [
+    0.3,
+    1.5
+   ],
+   "metano": [
+    0.5,
+    3.5
+   ]
+  },
+  "eta_massima_prezzo_giorni": 30
+ }
+}
