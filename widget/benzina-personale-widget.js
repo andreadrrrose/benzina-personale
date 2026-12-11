@@ -12,7 +12,7 @@
 //    comune, carburante, self/servito e i litri che fai di solito.
 //    Per condividerlo: manda questo file, ognuno cambia solo queste righe.
 // 4) Home iPhone: tieni premuto, +, cerca Scriptable, scegli la dimensione
-//    media, poi tieni premuto il widget > Modifica widget > Script: scegli
+//    grande (consigliata con due carburanti; media va bene con uno), poi tieni premuto il widget > Modifica widget > Script: scegli
 //    questo script. iOS aggiorna i widget a intervalli suoi, non in tempo
 //    reale: la data prezzi nel widget dice sempre quanto sono freschi.
 //
@@ -20,17 +20,20 @@
 // URL base del sito personale su Netlify, SENZA slash finale.
 // >>> DA SOSTITUIRE dopo il deploy con l'URL vero, es:
 //     const SITE_URL = "https://nome-scelto.netlify.app";
-const SITE_URL = "https://DA-SOSTITUIRE-DOPO-IL-DEPLOY.netlify.app";
+const SITE_URL = "https://benzina-carbonera.netlify.app";
 // Il tuo comune e provincia (devono essere nelle province coperte dal
 // JSON leggero: TV, VE, PD, VI, BL, PN, UD). In alternativa coordinate:
 // se imposti lat/lon, il comune viene ignorato.
 const HOME = { comune: "Carbonera", provincia: "TV", lat: null, lon: null };
-// Carburante: benzina | gasolio | gpl | metano. Modalita': self | servito.
-const FUEL = "benzina";
-const MODE = "self";
-// Litri che fai di solito (per il metano: kg). Il risparmio e' calcolato
-// su questi, rispetto alla media della tua provincia.
-const LITRI = 40;
+// Carburanti da mostrare: uno o due (bi-fuel). Ogni voce: carburante
+// (benzina | gasolio | gpl | metano), modalita' (self | servito) e litri
+// che fai di solito (metano: kg) per il calcolo del risparmio.
+// Esempio bi-fuel benzina+GPL qui sotto; per un solo carburante lascia
+// una sola voce nell'elenco.
+const FUELS = [
+  { fuel: "benzina", mode: "self", litri: 37 },
+  { fuel: "gpl", mode: "self", litri: 32 },
+];
 // Raggio di ricerca dal centro del comune, in km.
 const RADIUS_KM = 15;
 // ==========================================================================
@@ -96,51 +99,63 @@ async function buildWidget() {
     lat = c.lat; lon = c.lon;
   }
 
-  const key = FUEL + "_" + MODE;
-  const pool = data.impianti
-    .filter(s => s.pr[key] != null && s.lat != null)
-    .map(s => ({ ...s, d: distKm(lat, lon, s.lat, s.lon) }))
-    .filter(s => s.d != null && s.d <= RADIUS_KM)
-    .sort((a, b) => a.pr[key] - b.pr[key]);
-  const best = pool[0];
-  if (!best) return errorWidget(w, `Nessun distributore ${FUEL} ${MODE} entro ${RADIUS_KM} km da ${place}.`);
-
-  const unit = FUEL === "metano" ? "€/kg" : "€/l";
-  const price = w.addText(fmt(best.pr[key], 3) + " " + unit);
-  price.textColor = new Color("#b8f135");
-  price.font = Font.boldSystemFont(30);
-
-  const who = w.addText(`${best.b || "Distributore"} · ${best.c} · ${fmt(best.d, 1)} km`);
-  who.textColor = Color.white();
-  who.font = Font.semiboldSystemFont(13);
-  who.lineLimit = 1;
-  if (best.a) {
-    const addr = w.addText(best.a);
-    addr.textColor = new Color("#a7b4c6");
-    addr.font = Font.systemFont(11);
-    addr.lineLimit = 1;
+  const LABEL = { benzina: "Benzina", gasolio: "Gasolio", gpl: "GPL", metano: "Metano" };
+  let shown = 0;
+  for (const cfg of FUELS.slice(0, 2)) {
+    const key = cfg.fuel + "_" + cfg.mode;
+    const pool = data.impianti
+      .filter(s => s.pr[key] != null && s.lat != null)
+      .map(s => ({ ...s, d: distKm(lat, lon, s.lat, s.lon) }))
+      .filter(s => s.d != null && s.d <= RADIUS_KM)
+      .sort((a, b) => a.pr[key] - b.pr[key]);
+    const best = pool[0];
+    if (shown > 0) w.addSpacer(8);
+    const head = w.addText(LABEL[cfg.fuel] + " " + cfg.mode);
+    head.textColor = new Color("#a7b4c6");
+    head.font = Font.semiboldSystemFont(11);
+    if (!best) {
+      const none = w.addText(`Nessun distributore entro ${RADIUS_KM} km da ${place}.`);
+      none.textColor = new Color("#ffb224");
+      none.font = Font.systemFont(12);
+      none.lineLimit = 2;
+      shown++;
+      continue;
+    }
+    const unit = cfg.fuel === "metano" ? "€/kg" : "€/l";
+    const price = w.addText(fmt(best.pr[key], 3) + " " + unit);
+    price.textColor = new Color("#b8f135");
+    price.font = Font.boldSystemFont(FUELS.length > 1 ? 24 : 30);
+    const who = w.addText(`${best.b || "Distributore"} · ${best.c} · ${fmt(best.d, 1)} km`);
+    who.textColor = Color.white();
+    who.font = Font.semiboldSystemFont(13);
+    who.lineLimit = 1;
+    if (best.a && FUELS.length === 1) {
+      const addr = w.addText(best.a);
+      addr.textColor = new Color("#a7b4c6");
+      addr.font = Font.systemFont(11);
+      addr.lineLimit = 1;
+    }
+    const media = data.medie_provinciali?.[HOME.provincia]?.[key]?.media;
+    if (media != null) {
+      const saving = (media - best.pr[key]) * cfg.litri;
+      const unitQty = cfg.fuel === "metano" ? "kg" : "litri";
+      const txt = saving > 0.005
+        ? `Risparmi ${fmt(saving, 2)} € su ${cfg.litri} ${unitQty} vs media ${HOME.provincia}`
+        : `In linea con la media ${HOME.provincia} (${fmt(media, 3)} ${unit})`;
+      const sv = w.addText(txt);
+      sv.textColor = new Color("#b8f135");
+      sv.font = Font.systemFont(12);
+      sv.lineLimit = 2;
+    }
+    shown++;
   }
-
-  // Risparmio vs media provinciale, sui litri configurati.
-  const media = data.medie_provinciali?.[HOME.provincia]?.[key]?.media;
-  if (media != null) {
-    const saving = (media - best.pr[key]) * LITRI;
-    const unitQty = FUEL === "metano" ? "kg" : "litri";
-    const txt = saving > 0.005
-      ? `Risparmi ${fmt(saving, 2)} € su ${LITRI} ${unitQty} vs media ${HOME.provincia} (${fmt(media, 3)} ${unit})`
-      : `In linea con la media ${HOME.provincia} (${fmt(media, 3)} ${unit})`;
-    const s = w.addText(txt);
-    s.textColor = new Color("#b8f135");
-    s.font = Font.systemFont(12);
-    s.lineLimit = 2;
-  }
-
+  if (shown === 0) return errorWidget(w, "Nessun carburante configurato in testa allo script.");
   w.addSpacer(6);
   // Data prezzi sempre visibile; avviso esplicito se i dati sono vecchi.
   const ageDays = Math.floor((Date.now() - new Date(data.data_estrazione + "T08:00:00")) / 86400000);
   const stale = ageDays > 2;
   const foot = w.addText(
-    `${FUEL} ${MODE} · prezzi MIMIT 8:00 del ${data.data_estrazione}` +
+    `prezzi MIMIT 8:00 del ${data.data_estrazione}` +
     (stale ? ` · ATTENZIONE: dati di ${ageDays} giorni fa, potrebbero non essere attuali` : ""));
   foot.textColor = stale ? new Color("#ffb224") : new Color("#7e8da1");
   foot.font = Font.systemFont(10);
@@ -154,6 +169,6 @@ if (!SITE_URL.includes("DA-SOSTITUIRE")) widget.url = SITE_URL;
 if (config.runsInWidget) {
   Script.setWidget(widget);
 } else {
-  await widget.presentMedium();
+  await widget.presentLarge();
 }
 Script.complete();

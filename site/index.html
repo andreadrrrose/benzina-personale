@@ -118,6 +118,7 @@ input[type=search]:focus{border-color:var(--lime);box-shadow:0 0 0 4px rgba(184,
 select,input[type=number]{width:100%;padding:14px;font-size:1rem;font-weight:650;color:var(--ink);
   border:1.5px solid var(--line);border-radius:14px;outline:none;background:#0a111d;min-height:52px}
 select:focus,input[type=number]:focus{border-color:var(--lime);box-shadow:0 0 0 4px rgba(184,241,53,.16)}
+.fuel-blocks{display:grid;grid-template-columns:1fr 1fr;gap:14px}.fuel-blocks.single{grid-template-columns:1.25fr .75fr}@media(max-width:620px){.fuel-blocks{grid-template-columns:1fr}}
 .field-err{color:var(--red);font-size:.9rem;font-weight:700;display:none;margin-top:10px;line-height:1.5}
 .btn{border:0;background:var(--lime);color:var(--lime-ink);padding:13px 18px;border-radius:999px;
   font-size:.97rem;font-weight:850;cursor:pointer;min-height:48px;transition:transform .18s,filter .18s}
@@ -234,6 +235,15 @@ footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
         <p class="sub">Il risparmio si calcola sui litri che fai davvero, non su un pieno teorico.</p>
         <div class="grid">
           <div>
+            <label for="car-model">Modello auto (facoltativo)</label>
+            <div class="searchbox">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.8-3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <input type="search" id="car-model" placeholder="Es. Panda GPL, Sandero, Clio…" autocomplete="off">
+            </div>
+            <ul class="suggest" id="model-suggest"></ul>
+            <p class="note" id="model-note">Database locale di modelli diffusi in Italia: scegliendo il modello si impostano carburanti e serbatoi. Valori da schede tecniche pubbliche; dove segnato “stima” è il valore tipico utilizzabile, sempre correggibile a mano qui sotto.</p>
+          </div>
+          <div>
             <label for="car-type">Tipologia auto</label>
             <select id="car-type">
               <option value="piccola">Utilitaria / piccola · circa 40 litri</option>
@@ -244,13 +254,21 @@ footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
             </select>
           </div>
           <div>
-            <label for="tank" id="tank-label">Capacità serbatoio (litri, facoltativo)</label>
-            <input type="number" id="tank" inputmode="decimal" min="5" max="150" step="1" placeholder="Es. 45">
+            <label for="fuel1">Carburante principale</label>
+            <select id="fuel1">
+              <option value="benzina">Benzina</option><option value="gasolio">Gasolio</option>
+              <option value="gpl">GPL</option><option value="metano">Metano</option>
+            </select>
           </div>
           <div>
-            <label for="usual" id="usual-label">Litri che fai di solito (facoltativo)</label>
-            <input type="number" id="usual" inputmode="decimal" min="1" max="150" step="1" placeholder="Es. 30">
+            <label for="fuel2">Secondo carburante (bi-fuel)</label>
+            <select id="fuel2">
+              <option value="">Nessuno</option>
+              <option value="gpl">GPL</option><option value="metano">Metano</option>
+              <option value="benzina">Benzina</option>
+            </select>
           </div>
+          <div id="tank-fields"></div>
         </div>
         <p class="field-err" id="car-err"></p>
         <p class="note" id="car-note"></p>
@@ -315,6 +333,7 @@ async function fetchJSON(path){
  throw lastErr||new Error(path);
 }
 let comuni=[],stats=null,meta=null,sel=null,fuel='benzina',mode='self',sortMode='prezzo',provCache={},dataFromCache=false;
+
 const CAR_PRESETS={
  piccola:{label:'utilitaria / piccola',litri:40,kg:12},
  media:{label:'media / berlina',litri:55,kg:15},
@@ -322,49 +341,156 @@ const CAR_PRESETS={
  grande:{label:'monovolume / furgone',litri:70,kg:20},
  moto:{label:'moto / scooter',litri:15,kg:15}
 };
-let car={type:'media',tank:'',usual:''};
-try{const saved=JSON.parse(localStorage.getItem('benzina-personale-auto-v1')||'null');
- if(saved&&CAR_PRESETS[saved.type])car={type:saved.type,tank:saved.tank||'',usual:saved.usual||''};}catch(e){}
-function quantityUnit(){return fuel==='metano'?'kg':'litri';}
+// Database modelli: [nome, tipologia, [[carburante, capacita],...], stima?]
+// Capacita GPL = litri utilizzabili (limite riempimento 80% dove noto), metano in kg.
+// Fonti schede tecniche pubbliche verificate 2026-12-11: Stellantis (Panda EasyPower
+// 37 benzina + 30,5 GPL utilizzabili), Renault.it (Clio Eco-G 39 + 50 GPL utili),
+// MotorBox/Dacia (Sandero 50+40, Duster 50+~40), auto-data.net (500 35+30,5,
+// 500L 50+38,4 GPL / 14 kg metano), alVolante (Ypsilon 40, Captur 48 benzina).
+// Altri valori: capacita tipiche di listino; est=1 dove il valore GPL utilizzabile
+// e' stimato all'80% del nominale o varia per anno/allestimento.
+const CAR_MODELS=[
+ ['Fiat Panda 1.2 EasyPower GPL','piccola',[['benzina',37],['gpl',30.5]]],
+ ['Fiat Panda benzina','piccola',[['benzina',37]]],
+ ['Fiat Panda Natural Power metano','piccola',[['benzina',35],['metano',12]],1],
+ ['Fiat 500 1.2 EasyPower GPL','piccola',[['benzina',35],['gpl',30.5]]],
+ ['Fiat 500 benzina','piccola',[['benzina',35]]],
+ ['Lancia Ypsilon 1.2 GPL Ecochic','piccola',[['benzina',40],['gpl',32]],1],
+ ['Lancia Ypsilon benzina','piccola',[['benzina',40]]],
+ ['Dacia Sandero Eco-G GPL','piccola',[['benzina',50],['gpl',40]]],
+ ['Dacia Sandero Stepway Eco-G GPL','suv',[['benzina',50],['gpl',40]]],
+ ['Dacia Duster Eco-G GPL','suv',[['benzina',50],['gpl',40]],1],
+ ['Dacia Jogger Eco-G GPL','grande',[['benzina',50],['gpl',40]],1],
+ ['Renault Clio Eco-G GPL','piccola',[['benzina',39],['gpl',50]]],
+ ['Renault Clio benzina','piccola',[['benzina',42]]],
+ ['Renault Captur GPL','suv',[['benzina',48],['gpl',32]],1],
+ ['Renault Captur benzina','suv',[['benzina',48]]],
+ ['Fiat Tipo 1.4 T-Jet GPL','media',[['benzina',50],['gpl',39]],1],
+ ['Fiat Tipo benzina/diesel','media',[['benzina',50]]],
+ ['Fiat 500X GPL','suv',[['benzina',48],['gpl',39]],1],
+ ['Fiat 500L GPL','media',[['benzina',50],['gpl',38.4]]],
+ ['Fiat 500L metano','media',[['benzina',50],['metano',14]]],
+ ['Jeep Renegade GPL','suv',[['benzina',48],['gpl',39]],1],
+ ['Jeep Renegade benzina/diesel','suv',[['benzina',48]]],
+ ['Volkswagen Golf benzina/diesel','media',[['benzina',50]]],
+ ['Volkswagen Polo benzina','piccola',[['benzina',40]]],
+ ['Volkswagen T-Roc benzina/diesel','suv',[['benzina',50]]],
+ ['Toyota Yaris benzina/ibrida','piccola',[['benzina',36]]],
+ ['Toyota Aygo X benzina','piccola',[['benzina',35]]],
+ ['Citroën C3 benzina','piccola',[['benzina',45]],1],
+ ['Peugeot 208 benzina','piccola',[['benzina',44]],1],
+ ['Opel Corsa benzina','piccola',[['benzina',44]],1],
+ ['Opel Mokka benzina/diesel','suv',[['benzina',44]],1],
+ ['Opel Astra benzina/diesel','media',[['benzina',52]],1],
+ ['Hyundai i10 benzina','piccola',[['benzina',36]],1],
+ ['Hyundai i20 benzina','piccola',[['benzina',40]],1],
+ ['Hyundai Tucson benzina/diesel','suv',[['benzina',54]],1],
+ ['Hyundai Kona benzina','suv',[['benzina',47]],1],
+ ['Kia Picanto benzina','piccola',[['benzina',35]]],
+ ['Kia Rio benzina','piccola',[['benzina',45]],1],
+ ['Seat Ibiza benzina','piccola',[['benzina',40]]],
+ ['Seat Arona benzina','suv',[['benzina',40]]],
+ ['Skoda Fabia benzina','piccola',[['benzina',45]],1],
+ ['Skoda Octavia benzina/diesel','media',[['benzina',45]],1],
+ ['Skoda Kamiq benzina','suv',[['benzina',50]],1],
+ ['Nissan Qashqai benzina','suv',[['benzina',55]],1],
+ ['Ford Fiesta benzina','piccola',[['benzina',42]],1],
+ ['Ford Focus benzina/diesel','media',[['benzina',52]],1],
+ ['Ford Puma benzina','suv',[['benzina',42]],1],
+ ['MG ZS benzina','suv',[['benzina',48]],1],
+ ['DR 5.0 / DR 6.0 GPL','suv',[['benzina',55],['gpl',42]],1],
+ ['Volkswagen Golf TGI metano','media',[['benzina',11],['metano',17]],1],
+ ['Skoda Octavia G-Tec metano','media',[['benzina',11],['metano',17]],1],
+ ['Seat Leon TGI metano','media',[['benzina',11],['metano',17]],1],
+];
+const FUEL_LABEL={benzina:'Benzina',gasolio:'Gasolio',gpl:'GPL',metano:'Metano'};
+let car={type:'media',model:'',fuels:[{fuel:'benzina',tank:'',usual:''}]};
+try{const v2=JSON.parse(localStorage.getItem('benzina-personale-auto-v2')||'null');
+ if(v2&&CAR_PRESETS[v2.type]&&Array.isArray(v2.fuels)&&v2.fuels.length)car=v2;
+ else{const v1=JSON.parse(localStorage.getItem('benzina-personale-auto-v1')||'null');
+  if(v1&&CAR_PRESETS[v1.type])car={type:v1.type,model:'',fuels:[{fuel:'benzina',tank:v1.tank||'',usual:v1.usual||''}]};}
+}catch(e){}
+function unitFor(f){return f==='metano'?'kg':'litri';}
+function quantityUnit(){return unitFor(fuel);}
 function parseQty(v){if(v===''||v==null)return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:NaN;}
-function carQuantity(){
+function fuelCfg(f){return car.fuels.find(x=>x.fuel===f)||null;}
+function carQuantityFor(f){
  const preset=CAR_PRESETS[car.type]||CAR_PRESETS.media;
- const tank=parseQty(car.tank),usual=parseQty(car.usual);
- const tankQty=tank!=null&&tank>=5&&tank<=150?tank:null;
+ const cfg=fuelCfg(f);
+ const tank=cfg?parseQty(cfg.tank):null,usual=cfg?parseQty(cfg.usual):null;
+ const tankQty=tank!=null&&tank>=3&&tank<=150?tank:null;
  const usualQty=usual!=null&&usual>=1&&usual<=150&&(tankQty==null||usual<=tankQty)?usual:null;
  if(usualQty!=null)return{qty:usualQty,basis:'usual',tank:tankQty,preset};
  if(tankQty!=null)return{qty:tankQty,basis:'tank',tank:tankQty,preset};
- return{qty:fuel==='metano'?preset.kg:preset.litri,basis:'preset',tank:null,preset};
+ return{qty:f==='metano'?preset.kg:preset.litri,basis:'preset',tank:null,preset};
 }
+function carQuantity(){return carQuantityFor(fuel);}
 function validateCar(){
- const tank=parseQty(car.tank),usual=parseQty(car.usual),errs=[];
- if(car.tank!==''&&(Number.isNaN(tank)||tank<5||tank>150))errs.push('La capacità del serbatoio deve essere tra 5 e 150 litri.');
- if(car.usual!==''&&(Number.isNaN(usual)||usual<1||usual>150))errs.push('I litri che fai di solito devono essere tra 1 e 150.');
- if(!errs.length&&tank!=null&&usual!=null&&usual>tank)errs.push('I litri che fai di solito superano la capacità del serbatoio: controlla i due valori.');
+ const errs=[];
+ car.fuels.forEach(cfg=>{
+  const tank=parseQty(cfg.tank),usual=parseQty(cfg.usual),lab=FUEL_LABEL[cfg.fuel];
+  if(cfg.tank!==''&&(Number.isNaN(tank)||tank<3||tank>150))errs.push(`Serbatoio ${lab}: capacita tra 3 e 150 ${unitFor(cfg.fuel)}.`);
+  if(cfg.usual!==''&&(Number.isNaN(usual)||usual<1||usual>150))errs.push(`Quantita abituale ${lab}: tra 1 e 150 ${unitFor(cfg.fuel)}.`);
+  if(tank!=null&&usual!=null&&usual>tank)errs.push(`Quantita abituale ${lab} superiore al serbatoio: controlla i valori.`);
+ });
  const el=$('#car-err');el.textContent=errs.join(' ');el.style.display=errs.length?'block':'none';
  return errs.length===0;
 }
 function syncCarUI(){
- $('#car-type').value=car.type;$('#tank').value=car.tank;$('#usual').value=car.usual;
- const unit=quantityUnit();
- $('#tank-label').textContent='Capacità serbatoio (litri, facoltativo)';
- $('#usual-label').textContent=fuel==='metano'?'Kg che fai di solito (facoltativo)':'Litri che fai di solito (facoltativo)';
- const q=carQuantity(),valid=validateCar();
- $('#car-note').textContent=!valid
-  ?'Finché i valori non sono validi, il calcolatore usa la stima della tipologia scelta.'
-  :q.basis==='usual'
-   ?`Calcolatore impostato su ${fmt(q.qty,0)} ${unit} per rifornimento, come indicato da te.`
-   :q.basis==='tank'
-    ?`Calcolatore impostato su un pieno da ${fmt(q.qty,0)} ${unit}, dalla capacità serbatoio indicata da te.`
-    :`Stima per ${q.preset.label}: pieno da circa ${fmt(q.qty,0)} ${unit}. I litri dei preset sono stime tipiche, non il serbatoio esatto del tuo modello: se lo conosci, inseriscilo qui sopra.`;
+ $('#car-type').value=car.type;
+ $('#car-model').value=car.model||'';
+ $('#fuel1').value=car.fuels[0].fuel;
+ $('#fuel2').value=car.fuels[1]?car.fuels[1].fuel:'';
+ $('#tank-fields').innerHTML=car.fuels.map((cfg,i)=>`
+  <div style="display:grid;gap:13px;margin-top:13px">
+   <div><label for="tank-${i}">Serbatoio ${FUEL_LABEL[cfg.fuel]} (${unitFor(cfg.fuel)}, facoltativo)</label>
+   <input type="number" id="tank-${i}" data-i="${i}" data-k="tank" inputmode="decimal" min="3" max="150" step="0.5" placeholder="Es. ${cfg.fuel==='gpl'?32:45}" value="${esc(cfg.tank)}"></div>
+   <div><label for="usual-${i}">${unitFor(cfg.fuel)==='kg'?'Kg':'Litri'} ${FUEL_LABEL[cfg.fuel]} che fai di solito (facoltativo)</label>
+   <input type="number" id="usual-${i}" data-i="${i}" data-k="usual" inputmode="decimal" min="1" max="150" step="0.5" placeholder="Es. 30" value="${esc(cfg.usual)}"></div>
+  </div>`).join('');
+ document.querySelectorAll('#tank-fields input').forEach(inp=>inp.addEventListener('input',()=>{
+  car.fuels[+inp.dataset.i][inp.dataset.k]=inp.value.trim();saveCar();validateCar();updateCarNote();render();}));
+ validateCar();updateCarNote();
 }
-function saveCar(){try{localStorage.setItem('benzina-personale-auto-v1',JSON.stringify(car));}catch(e){}}
+function updateCarNote(){
+ const parts=car.fuels.map(cfg=>{const q=carQuantityFor(cfg.fuel);
+  return `${FUEL_LABEL[cfg.fuel]}: ${fmt(q.qty,0)} ${unitFor(cfg.fuel)}${q.basis==='usual'?' a rifornimento':q.basis==='tank'?' a pieno (serbatoio impostato)':' a pieno (stima tipologia)'}`;});
+ $('#car-note').textContent=(car.model?car.model+' · ':'')+'Calcolatore: '+parts.join(' · ')+'.';
+}
+function saveCar(){try{localStorage.setItem('benzina-personale-auto-v2',JSON.stringify(car));}catch(e){}}
+function setFuels(list){
+ const old={};car.fuels.forEach(c=>old[c.fuel]=c);
+ car.fuels=list.filter((f,i,a)=>f&&a.indexOf(f)===i).map(f=>old[f]||{fuel:f,tank:'',usual:''});
+ if(!car.fuels.length)car.fuels=[{fuel:'benzina',tank:'',usual:''}];
+}
+function applyModel(m){
+ car.model=m[0];car.type=m[1];
+ car.fuels=m[2].map(([f,cap])=>({fuel:f,tank:String(cap),usual:(fuelCfg(f)||{}).usual||''}));
+ fuel=car.fuels[0].fuel;
+ document.querySelectorAll('#fuels button').forEach(x=>x.classList.toggle('on',x.dataset.f===fuel));
+ saveCar();syncCarUI();
+ $('#model-note').textContent=`${m[0]}: ${m[2].map(([f,c])=>FUEL_LABEL[f]+' '+String(c).replace('.',',')+' '+unitFor(f)).join(' + ')}${m[3]?' (stima: verifica sul libretto e correggi sotto)':' (scheda tecnica)'}. Puoi modificare ogni valore a mano.`;
+ render();
+}
 function bindCar(){
  $('#car-type').addEventListener('change',e=>{car.type=e.target.value;saveCar();syncCarUI();render();});
- $('#tank').addEventListener('input',e=>{car.tank=e.target.value.trim();saveCar();syncCarUI();render();});
- $('#usual').addEventListener('input',e=>{car.usual=e.target.value.trim();saveCar();syncCarUI();render();});
- $('#car-reset').addEventListener('click',()=>{car={type:'media',tank:'',usual:''};
-  try{localStorage.removeItem('benzina-personale-auto-v1');}catch(e){}syncCarUI();render();});
+ $('#fuel1').addEventListener('change',e=>{setFuels([e.target.value,car.fuels[1]?.fuel]);fuel=e.target.value;
+  document.querySelectorAll('#fuels button').forEach(x=>x.classList.toggle('on',x.dataset.f===fuel));saveCar();syncCarUI();render();});
+ $('#fuel2').addEventListener('change',e=>{setFuels([car.fuels[0].fuel,e.target.value||null]);saveCar();syncCarUI();render();});
+ const mq=$('#car-model'),ms=$('#model-suggest');
+ mq.addEventListener('input',()=>{
+  const v=mq.value.trim().toLowerCase();
+  if(v.length<2){ms.style.display='none';return;}
+  const hits=CAR_MODELS.filter(m=>m[0].toLowerCase().includes(v)).slice(0,8);
+  ms.innerHTML=hits.map(m=>`<li data-n="${esc(m[0])}"><b>${esc(m[0])}</b> <small>${m[2].map(([f,c])=>FUEL_LABEL[f]+' '+String(c).replace('.',',')+' '+unitFor(f)).join(' + ')}${m[3]?' · stima':''}</small></li>`).join('');
+  ms.style.display=hits.length?'block':'none';
+  ms.querySelectorAll('li').forEach(li=>li.onclick=()=>{ms.style.display='none';
+   const m=CAR_MODELS.find(x=>x[0]===li.dataset.n);if(m)applyModel(m);});
+ });
+ $('#car-reset').addEventListener('click',()=>{car={type:'media',model:'',fuels:[{fuel:'benzina',tank:'',usual:''}]};
+  try{localStorage.removeItem('benzina-personale-auto-v2');localStorage.removeItem('benzina-personale-auto-v1');}catch(e){}
+  fuel='benzina';document.querySelectorAll('#fuels button').forEach(x=>x.classList.toggle('on',x.dataset.f==='benzina'));
+  syncCarUI();render();});
  syncCarUI();
 }
 const fmt=(n,d=3)=>n==null?'—':n.toFixed(d).replace('.',',');
@@ -415,12 +541,14 @@ async function select(c){
 function render(){
  renderNational();
  if(!sel)return;
+
  const all=provCache[sel.provincia]||[];
- const withPrice=all.filter(s=>s.prezzi[key()]).map(s=>({...s,prezzo:s.prezzi[key()].prezzo,
-   dist:distKm(sel.lat,sel.lon,s.lat,s.lon)}));
- const inTown=withPrice.filter(s=>s.comune===sel.comune);
- const nearby=withPrice.filter(s=>s.comune!==sel.comune&&s.dist!=null&&s.dist<=15);
- const candidates=[...inTown,...nearby];
+ function candidatesFor(f){
+  const k=f+'_'+mode;
+  const wp=all.filter(s=>s.prezzi[k]).map(s=>({...s,prezzo:s.prezzi[k].prezzo,dist:distKm(sel.lat,sel.lon,s.lat,s.lon)}));
+  return wp.filter(s=>s.comune===sel.comune||(s.dist!=null&&s.dist<=15));
+ }
+ const candidates=candidatesFor(fuel);
  const byPrice=[...candidates].sort((a,b)=>a.prezzo-b.prezzo);
  const list=(sortMode==='distanza'
    ?[...candidates].sort((a,b)=>(a.dist??1e9)-(b.dist??1e9)||a.prezzo-b.prezzo)
@@ -431,33 +559,49 @@ function render(){
  const unit=fuel==='metano'?'€/kg':'€/l';
  const cq=carQuantity();
  $('#summary').hidden=false;$('#results-card').hidden=false;
- $('#summary-title').textContent=`${sel.comune} (${sel.provincia}) · ${fuel} ${mode}`;
- const saveBest=best&&provStats?(provStats.media-best.prezzo)*cq.qty:null;
- const basis=cq.basis==='usual'?`su ${fmt(cq.qty,0)} ${quantityUnit()} di rifornimento`
-   :`su un pieno da ${fmt(cq.qty,0)} ${quantityUnit()}${cq.basis==='preset'?` (stima ${cq.preset.label})`:''}`;
- $('#summary-stats').innerHTML=`
-  <div class="hero-price">
-    <div class="bento">
-      <div class="k">Più economico vicino a ${esc(sel.comune)}</div>
-      <div class="big-price">${best?fmt(best.prezzo):'—'}<small> ${unit}</small></div>
-      <div class="who">${best?`${esc(best.bandiera||'Distributore')} · ${esc(best.comune)}${best.dist!=null?` · ${fmt(best.dist,1)} km dal centro`:''}`:'Nessun prezzo trovato'}</div>
-      ${saveBest!=null&&saveBest>0?`<span class="badge-save">Risparmi ${fmt(saveBest,2)} € ${basis}</span>`:''}
-    </div>
+ const bifuel=car.fuels.length>1;
+ $('#summary-title').textContent=bifuel
+   ?`${sel.comune} (${sel.provincia}) · bi-fuel ${car.fuels.map(c=>FUEL_LABEL[c.fuel]).join(' + ')} ${mode}`
+   :`${sel.comune} (${sel.provincia}) · ${fuel} ${mode}`;
+ function fuelBlock(cfg){
+  const f=cfg.fuel,k=f+'_'+mode,u=f==='metano'?'€/kg':'€/l';
+  const cand=candidatesFor(f).sort((a,b)=>a.prezzo-b.prezzo);
+  const b=cand[0]||null;
+  const ps=(stats.province[sel.provincia]||{})[k];
+  const q=carQuantityFor(f);
+  const save=b&&ps?(ps.media-b.prezzo)*q.qty:null;
+  const basis=q.basis==='usual'?`su ${fmt(q.qty,0)} ${unitFor(f)} di rifornimento`
+    :`su un pieno da ${fmt(q.qty,0)} ${unitFor(f)}${q.basis==='preset'?` (stima ${q.preset.label})`:''}`;
+  return `<div class="bento">
+    <div class="k">Più economico ${FUEL_LABEL[f]} vicino a ${esc(sel.comune)}</div>
+    <div class="big-price">${b?fmt(b.prezzo):'—'}<small> ${u}</small></div>
+    <div class="who">${b?`${esc(b.bandiera||'Distributore')} · ${esc(b.comune)}${b.dist!=null?` · ${fmt(b.dist,1)} km dal centro`:''}`:`Nessun distributore ${FUEL_LABEL[f]} ${mode} nel comune e entro 15 km`}</div>
+    ${save!=null&&save>0?`<span class="badge-save">Risparmi ${fmt(save,2)} € ${basis}</span>`:''}
+    <div class="det" style="margin-top:10px">${ps?`Media provincia ${esc(sel.provincia)}: ${fmt(ps.media)} ${u}`:''}</div>
+   </div>`;
+ }
+ $('#summary-stats').innerHTML=bifuel
+  ?`<div class="fuel-blocks">${car.fuels.map(fuelBlock).join('')}</div>`
+  :`<div class="hero-price">${fuelBlock(car.fuels[0].fuel===fuel?car.fuels[0]:{fuel})}
     <div class="bento">
       <div class="k">Media provincia ${esc(sel.provincia)}</div>
       <div class="val">${provStats?fmt(provStats.media)+' '+unit:'—'}</div>
       <div class="det">${provStats?`min ${fmt(provStats.min)} · max ${fmt(provStats.max)}`:''}</div>
       <div class="k" style="margin-top:16px">Media ${esc(sel.regione)}</div>
       <div class="val">${regStats?fmt(regStats.media)+' '+unit:'—'}</div>
-      <div class="det">${regStats?`${regStats.n.toLocaleString('it-IT')} prezzi · ${inTown.length} distributori nel comune`:''}</div>
-    </div>
-  </div>`;
- $('#saving-note').textContent=best&&provStats
+      <div class="det">${regStats?`${regStats.n.toLocaleString('it-IT')} prezzi`:''}</div>
+    </div></div>`;
+ const basis=cq.basis==='usual'?`su ${fmt(cq.qty,0)} ${quantityUnit()} di rifornimento`
+   :`su un pieno da ${fmt(cq.qty,0)} ${quantityUnit()}${cq.basis==='preset'?` (stima ${cq.preset.label})`:''}`;
+ const saveBest=best&&provStats?(provStats.media-best.prezzo)*cq.qty:null;
+ $('#saving-note').textContent=bifuel
+   ?'Ogni carburante ha il suo blocco: prezzi, distanze e risparmio sui litri del suo serbatoio, senza mescolare unità. La lista sotto segue il carburante selezionato in alto.'
+   :best&&provStats
    ?(saveBest>0
      ?`Calcolatore: ${basis} al distributore più economico risparmi circa ${fmt(saveBest,2)} € rispetto alla media provinciale (${fmt(provStats.media)} ${unit}).`
      :'Il distributore più economico trovato è in linea con la media provinciale.')
    :'Nessun prezzo trovato per questa combinazione nel comune e nei dintorni (15 km). Prova servito invece di self, o un altro carburante.';
- $('#results-title').textContent=`I più economici a ${sel.comune} e dintorni`;
+ $('#results-title').textContent=`I più economici ${FUEL_LABEL[fuel]} a ${sel.comune} e dintorni`;
  $('#results').innerHTML=list.map((s,i)=>{
    const delta=provStats?provStats.media-s.prezzo:null;
    const save=delta!=null?delta*cq.qty:null;
@@ -476,6 +620,7 @@ document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{mode=b.data
  document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));render();});
 document.querySelectorAll('#sorts button').forEach(b=>b.onclick=()=>{sortMode=b.dataset.s;
  document.querySelectorAll('#sorts button').forEach(x=>x.classList.toggle('on',x===b));render();});
+fuel=car.fuels[0].fuel;document.querySelectorAll('#fuels button').forEach(x=>x.classList.toggle('on',x.dataset.f===fuel));
 bindCar();
 if('serviceWorker' in navigator){
  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});

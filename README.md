@@ -26,14 +26,21 @@ tutta l'Italia.
   il sito e non consumano crediti Netlify. Se l'URL raw non risponde,
   ripiega sui JSON inclusi nel deploy, mostrando sempre la data prezzi.
 - **Widget iPhone**: `widget/benzina-personale-widget.js`, script per
-  l'app gratuita Scriptable. Mostra il distributore più economico vicino
-  al comune configurato, prezzo, distanza, risparmio sui propri litri
+  l'app gratuita Scriptable. Mostra uno o due carburanti configurati (bi-fuel, es. benzina+GPL),
+  per ciascuno il distributore più economico vicino al comune, prezzo,
+  distanza, risparmio sui propri litri
   rispetto alla media provinciale e data prezzi. Legge `site/data/widget.json`
   (JSON leggero, province TV, VE, PD, VI, BL, PN, UD) dall'URL raw del repo.
-- **La tua auto**: tipologia con preset in litri dichiarati come stime,
-  capacità serbatoio e litri abituali facoltativi; il risparmio si calcola
-  sui litri effettivamente acquistati. La scelta resta solo in
-  `localStorage` sul dispositivo.
+- **La tua auto**: ricerca modello da un database locale di 52 modelli
+  diffusi in Italia (incluse versioni bi-fuel GPL/metano): la selezione
+  imposta carburanti e capacità serbatoi da schede tecniche pubbliche,
+  con valori stimati segnati come "stima" e sempre correggibili a mano.
+  Configurazione bi-fuel con carburante principale + secondo opzionale,
+  serbatoio e quantità abituale per ciascuno: la vista mostra un blocco
+  per carburante con migliore stazione vicina, prezzo, distanza e
+  risparmio sui litri di quel serbatoio (GPL in litri, metano in kg,
+  unità mai mescolate). Tipologia con preset resta come alternativa.
+  La scelta resta solo in `localStorage` sul dispositivo.
 
 ## Limiti da sapere
 
