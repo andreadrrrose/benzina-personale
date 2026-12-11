@@ -1,0 +1,48 @@
+name: Aggiorna prezzi MIMIT
+
+# Aggiornamento giornaliero automatico, gratuito, senza segreti:
+# scarica i CSV MIMIT, rigenera i JSON in site/data e li committa solo se
+# cambiati e se il controllo di sanità passa. Il sito su Netlify NON viene
+# redeployato a ogni aggiornamento (piano free Netlify a crediti): sito e
+# widget leggono i JSON freschi dall'URL raw di questo repo.
+on:
+  schedule:
+    # I cron di GitHub Actions sono in UTC. 05:30 UTC = 06:30 in Italia
+    # con ora solare, 07:30 con ora legale: approssimazione dichiarata,
+    # l'orario esatto italiano cambia due volte l'anno. I CSV MIMIT
+    # portano i prezzi in vigore alle 8:00 del giorno di estrazione.
+    - cron: "30 5 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aggiorna-prezzi
+  cancel-in-progress: false
+
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rigenera JSON dai CSV MIMIT
+        run: python3 scripts/build_data.py
+      - name: Controllo di sanità (se fallisce, nessun commit)
+        run: python3 scripts/check_data.py
+      - name: Committa i JSON aggiornati, solo se cambiati
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add site/data
+          if git diff --cached --quiet; then
+            echo "Dati invariati: nessun commit."
+          else
+            DATA_PREZZI=$(python3 -c "import json; print(json.load(open('site/data/meta.json'))['data_estrazione'])")
+            git commit -m "Prezzi MIMIT aggiornati (estrazione $DATA_PREZZI)"
+            git push
+          fi
