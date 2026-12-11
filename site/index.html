@@ -242,6 +242,7 @@ footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
             </div>
             <ul class="suggest" id="model-suggest"></ul>
             <p class="note" id="model-note">Database locale di modelli diffusi in Italia: scegliendo il modello si impostano carburanti e serbatoi. Valori da schede tecniche pubbliche; dove segnato “stima” è il valore tipico utilizzabile, sempre correggibile a mano qui sotto.</p>
+            <p class="note" id="widget-model-note" hidden></p>
           </div>
           <div>
             <label for="car-type">Tipologia auto</label>
@@ -450,7 +451,13 @@ function syncCarUI(){
   </div>`).join('');
  document.querySelectorAll('#tank-fields input').forEach(inp=>inp.addEventListener('input',()=>{
   car.fuels[+inp.dataset.i][inp.dataset.k]=inp.value.trim();saveCar();validateCar();updateCarNote();render();}));
- validateCar();updateCarNote();
+ validateCar();updateCarNote();updateWidgetModelNote();
+}
+function updateWidgetModelNote(){
+ const el=$('#widget-model-note');
+ const known=car.model&&CAR_MODELS.some(m=>m[0]===car.model);
+ el.hidden=!known;
+ el.textContent=known?`Nel widget imposta MODELLO = "${car.model}" in testa allo script Scriptable: sito e widget non condividono le impostazioni, ma con lo stesso nome il widget ricava da solo carburanti e litri del serbatoio.`:'';
 }
 function updateCarNote(){
  const parts=car.fuels.map(cfg=>{const q=carQuantityFor(cfg.fuel);
@@ -479,6 +486,7 @@ function bindCar(){
  $('#fuel2').addEventListener('change',e=>{setFuels([car.fuels[0].fuel,e.target.value||null]);saveCar();syncCarUI();render();});
  const mq=$('#car-model'),ms=$('#model-suggest');
  mq.addEventListener('input',()=>{
+  if(mq.value.trim()!==car.model)$('#widget-model-note').hidden=true;
   const v=mq.value.trim().toLowerCase();
   if(v.length<2){ms.style.display='none';return;}
   const hits=CAR_MODELS.filter(m=>m[0].toLowerCase().includes(v)).slice(0,8);

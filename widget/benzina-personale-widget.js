@@ -9,8 +9,13 @@
 // 2) Apri Scriptable, tocca +, incolla tutto questo script, dagli un nome
 //    (es. "Benzina vicino a casa").
 // 3) Cambia la CONFIGURAZIONE qui sotto: URL del sito Netlify, il tuo
-//    comune, carburante, self/servito e i litri che fai di solito.
-//    Per condividerlo: manda questo file, ognuno cambia solo queste righe.
+//    comune e MODELLO con il nome esatto scelto sul sito in "La tua auto"
+//    (il sito te lo mostra pronto da copiare). Il widget ricava da solo
+//    carburanti e litri del serbatoio dallo stesso database modelli.
+//    Nota: sito e Scriptable sono app separate e NON condividono le
+//    impostazioni (il sito salva nel browser), per questo il nome del
+//    modello va scritto una volta anche qui. Per condividerlo: manda
+//    questo file, ognuno cambia solo queste righe.
 // 4) Home iPhone: tieni premuto, +, cerca Scriptable, scegli la dimensione
 //    grande (consigliata con due carburanti; media va bene con uno), poi tieni premuto il widget > Modifica widget > Script: scegli
 //    questo script. iOS aggiorna i widget a intervalli suoi, non in tempo
@@ -25,11 +30,25 @@ const SITE_URL = "https://benzina-carbonera.netlify.app";
 // JSON leggero: TV, VE, PD, VI, BL, PN, UD). In alternativa coordinate:
 // se imposti lat/lon, il comune viene ignorato.
 const HOME = { comune: "Carbonera", provincia: "TV", lat: null, lon: null };
-// Carburanti da mostrare: uno o due (bi-fuel). Ogni voce: carburante
-// (benzina | gasolio | gpl | metano), modalita' (self | servito) e litri
-// che fai di solito (metano: kg) per il calcolo del risparmio.
-// Esempio bi-fuel benzina+GPL qui sotto; per un solo carburante lascia
-// una sola voce nell'elenco.
+// MODELLO auto: nome ESATTO come nel database del sito (sezione
+// "La tua auto", che dopo la selezione ti mostra la riga pronta da
+// copiare). Esempio:
+//   const MODELLO = "Fiat Panda 1.2 EasyPower GPL";
+// Con il modello impostato, carburanti e litri del serbatoio vengono
+// dal database qui sotto: niente litri da regolare a mano.
+// Lascialo vuoto ("") per usare la configurazione manuale FUELS.
+const MODELLO = "";
+// Override facoltativi, solo se vuoi un calcolo diverso dal pieno:
+// litri (metano: kg) che fai di solito per ciascun carburante.
+// null = usa la capacita' del serbatoio del modello.
+// Esempio: const LITRI_ABITUALI = { benzina: 25, gpl: null };
+const LITRI_ABITUALI = { benzina: null, gasolio: null, gpl: null, metano: null };
+// Modalita' per carburante quando si usa MODELLO: "self" o "servito".
+const MODALITA = { benzina: "self", gasolio: "self", gpl: "self", metano: "self" };
+// Configurazione manuale di riserva, usata se MODELLO e' vuoto o non
+// viene trovato nel database: uno o due carburanti (bi-fuel), con
+// modalita' (self | servito) e litri abituali (metano: kg).
+// Default generico benzina+GPL; per un solo carburante lascia una voce.
 const FUELS = [
   { fuel: "benzina", mode: "self", litri: 37 },
   { fuel: "gpl", mode: "self", litri: 32 },
@@ -37,6 +56,83 @@ const FUELS = [
 // Raggio di ricerca dal centro del comune, in km.
 const RADIUS_KM = 15;
 // ==========================================================================
+
+// Database modelli: stesso elenco del sito (52 modelli diffusi in Italia).
+// [nome, [[carburante, capacita serbatoio],...], stima?]
+// Capacita GPL = litri utilizzabili, metano in kg. Fonti e note nel sito.
+const CAR_MODELS=[
+ ['Fiat Panda 1.2 EasyPower GPL',[['benzina',37],['gpl',30.5]]],
+ ['Fiat Panda benzina',[['benzina',37]]],
+ ['Fiat Panda Natural Power metano',[['benzina',35],['metano',12]],1],
+ ['Fiat 500 1.2 EasyPower GPL',[['benzina',35],['gpl',30.5]]],
+ ['Fiat 500 benzina',[['benzina',35]]],
+ ['Lancia Ypsilon 1.2 GPL Ecochic',[['benzina',40],['gpl',32]],1],
+ ['Lancia Ypsilon benzina',[['benzina',40]]],
+ ['Dacia Sandero Eco-G GPL',[['benzina',50],['gpl',40]]],
+ ['Dacia Sandero Stepway Eco-G GPL',[['benzina',50],['gpl',40]]],
+ ['Dacia Duster Eco-G GPL',[['benzina',50],['gpl',40]],1],
+ ['Dacia Jogger Eco-G GPL',[['benzina',50],['gpl',40]],1],
+ ['Renault Clio Eco-G GPL',[['benzina',39],['gpl',50]]],
+ ['Renault Clio benzina',[['benzina',42]]],
+ ['Renault Captur GPL',[['benzina',48],['gpl',32]],1],
+ ['Renault Captur benzina',[['benzina',48]]],
+ ['Fiat Tipo 1.4 T-Jet GPL',[['benzina',50],['gpl',39]],1],
+ ['Fiat Tipo benzina/diesel',[['benzina',50]]],
+ ['Fiat 500X GPL',[['benzina',48],['gpl',39]],1],
+ ['Fiat 500L GPL',[['benzina',50],['gpl',38.4]]],
+ ['Fiat 500L metano',[['benzina',50],['metano',14]]],
+ ['Jeep Renegade GPL',[['benzina',48],['gpl',39]],1],
+ ['Jeep Renegade benzina/diesel',[['benzina',48]]],
+ ['Volkswagen Golf benzina/diesel',[['benzina',50]]],
+ ['Volkswagen Polo benzina',[['benzina',40]]],
+ ['Volkswagen T-Roc benzina/diesel',[['benzina',50]]],
+ ['Toyota Yaris benzina/ibrida',[['benzina',36]]],
+ ['Toyota Aygo X benzina',[['benzina',35]]],
+ ['Citroën C3 benzina',[['benzina',45]],1],
+ ['Peugeot 208 benzina',[['benzina',44]],1],
+ ['Opel Corsa benzina',[['benzina',44]],1],
+ ['Opel Mokka benzina/diesel',[['benzina',44]],1],
+ ['Opel Astra benzina/diesel',[['benzina',52]],1],
+ ['Hyundai i10 benzina',[['benzina',36]],1],
+ ['Hyundai i20 benzina',[['benzina',40]],1],
+ ['Hyundai Tucson benzina/diesel',[['benzina',54]],1],
+ ['Hyundai Kona benzina',[['benzina',47]],1],
+ ['Kia Picanto benzina',[['benzina',35]]],
+ ['Kia Rio benzina',[['benzina',45]],1],
+ ['Seat Ibiza benzina',[['benzina',40]]],
+ ['Seat Arona benzina',[['benzina',40]]],
+ ['Skoda Fabia benzina',[['benzina',45]],1],
+ ['Skoda Octavia benzina/diesel',[['benzina',45]],1],
+ ['Skoda Kamiq benzina',[['benzina',50]],1],
+ ['Nissan Qashqai benzina',[['benzina',55]],1],
+ ['Ford Fiesta benzina',[['benzina',42]],1],
+ ['Ford Focus benzina/diesel',[['benzina',52]],1],
+ ['Ford Puma benzina',[['benzina',42]],1],
+ ['MG ZS benzina',[['benzina',48]],1],
+ ['DR 5.0 / DR 6.0 GPL',[['benzina',55],['gpl',42]],1],
+ ['Volkswagen Golf TGI metano',[['benzina',11],['metano',17]],1],
+ ['Skoda Octavia G-Tec metano',[['benzina',11],['metano',17]],1],
+ ['Seat Leon TGI metano',[['benzina',11],['metano',17]],1],
+];
+
+function resolveFuels() {
+  const name = (MODELLO || "").trim();
+  if (!name) return { fuels: FUELS, model: null, warning: null };
+  const found = CAR_MODELS.find(m => m[0].toLowerCase() === name.toLowerCase());
+  if (!found) {
+    const warning = `Modello "${name}" non trovato nel database: uso la configurazione manuale FUELS. Controlla il nome esatto sul sito, in "La tua auto".`;
+    console.warn(warning);
+    return { fuels: FUELS, model: null, warning };
+  }
+  const fuels = found[1].map(([fuel, tank]) => ({
+    fuel,
+    mode: MODALITA[fuel] || "self",
+    litri: LITRI_ABITUALI[fuel] != null ? LITRI_ABITUALI[fuel] : tank,
+  }));
+  return { fuels, model: found[0], warning: null };
+}
+const RESOLVED = resolveFuels();
+const ACTIVE_FUELS = RESOLVED.fuels;
 
 // Dati giornalieri aggiornati da GitHub Actions: URL raw del widget.json.
 // Dati giornalieri dal repo GitHub.
@@ -59,6 +155,18 @@ function baseWidget() {
   const title = w.addText("Benzina vicino a casa");
   title.textColor = new Color("#a7b4c6");
   title.font = Font.semiboldSystemFont(12);
+  if (RESOLVED.model) {
+    const sub = w.addText(RESOLVED.model);
+    sub.textColor = new Color("#7e8da1");
+    sub.font = Font.systemFont(11);
+    sub.lineLimit = 1;
+  }
+  if (RESOLVED.warning) {
+    const warn = w.addText(RESOLVED.warning);
+    warn.textColor = new Color("#ffb224");
+    warn.font = Font.systemFont(11);
+    warn.lineLimit = 3;
+  }
   w.addSpacer(4);
   return w;
 }
@@ -101,7 +209,7 @@ async function buildWidget() {
 
   const LABEL = { benzina: "Benzina", gasolio: "Gasolio", gpl: "GPL", metano: "Metano" };
   let shown = 0;
-  for (const cfg of FUELS.slice(0, 2)) {
+  for (const cfg of ACTIVE_FUELS.slice(0, 2)) {
     const key = cfg.fuel + "_" + cfg.mode;
     const pool = data.impianti
       .filter(s => s.pr[key] != null && s.lat != null)
@@ -124,12 +232,12 @@ async function buildWidget() {
     const unit = cfg.fuel === "metano" ? "€/kg" : "€/l";
     const price = w.addText(fmt(best.pr[key], 3) + " " + unit);
     price.textColor = new Color("#b8f135");
-    price.font = Font.boldSystemFont(FUELS.length > 1 ? 24 : 30);
+    price.font = Font.boldSystemFont(ACTIVE_FUELS.length > 1 ? 24 : 30);
     const who = w.addText(`${best.b || "Distributore"} · ${best.c} · ${fmt(best.d, 1)} km`);
     who.textColor = Color.white();
     who.font = Font.semiboldSystemFont(13);
     who.lineLimit = 1;
-    if (best.a && FUELS.length === 1) {
+    if (best.a && ACTIVE_FUELS.length === 1) {
       const addr = w.addText(best.a);
       addr.textColor = new Color("#a7b4c6");
       addr.font = Font.systemFont(11);
@@ -140,7 +248,7 @@ async function buildWidget() {
       const saving = (media - best.pr[key]) * cfg.litri;
       const unitQty = cfg.fuel === "metano" ? "kg" : "litri";
       const txt = saving > 0.005
-        ? `Risparmi ${fmt(saving, 2)} € su ${cfg.litri} ${unitQty} vs media ${HOME.provincia}`
+        ? `Risparmi ${fmt(saving, 2)} € su ${fmt(cfg.litri, cfg.litri % 1 ? 1 : 0)} ${unitQty} vs media ${HOME.provincia}`
         : `In linea con la media ${HOME.provincia} (${fmt(media, 3)} ${unit})`;
       const sv = w.addText(txt);
       sv.textColor = new Color("#b8f135");

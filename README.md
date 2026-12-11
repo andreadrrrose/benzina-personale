@@ -26,11 +26,22 @@ tutta l'Italia.
   il sito e non consumano crediti Netlify. Se l'URL raw non risponde,
   ripiega sui JSON inclusi nel deploy, mostrando sempre la data prezzi.
 - **Widget iPhone**: `widget/benzina-personale-widget.js`, script per
-  l'app gratuita Scriptable. Mostra uno o due carburanti configurati (bi-fuel, es. benzina+GPL),
-  per ciascuno il distributore più economico vicino al comune, prezzo,
-  distanza, risparmio sui propri litri
-  rispetto alla media provinciale e data prezzi. Legge `site/data/widget.json`
+  l'app gratuita Scriptable. Mostra uno o due carburanti (bi-fuel, es.
+  benzina+GPL), per ciascuno il distributore più economico vicino al
+  comune, prezzo, distanza, risparmio sui propri litri rispetto alla
+  media provinciale e data prezzi. Legge `site/data/widget.json`
   (JSON leggero, province TV, VE, PD, VI, BL, PN, UD) dall'URL raw del repo.
+  La configurazione principale è `MODELLO` in testa allo script, con il
+  nome esatto del modello scelto sul sito: il widget contiene lo stesso
+  database di 52 modelli e ricava da solo carburanti e litri del
+  serbatoio. Sito e Scriptable sono app separate e non condividono le
+  impostazioni (il sito salva in `localStorage` nel browser), quindi il
+  nome del modello va scritto una volta anche nello script; dopo la
+  selezione, il sito mostra la riga `MODELLO = "..."` pronta da copiare.
+  `LITRI_ABITUALI` permette un override facoltativo se si vuole calcolare
+  su un rifornimento abituale invece che sul pieno; se `MODELLO` è vuoto
+  o non viene trovato, il widget usa la configurazione manuale `FUELS`
+  (default generico benzina+GPL) e segnala l'avviso.
 - **La tua auto**: ricerca modello da un database locale di 52 modelli
   diffusi in Italia (incluse versioni bi-fuel GPL/metano): la selezione
   imposta carburanti e capacità serbatoi da schede tecniche pubbliche,
@@ -96,17 +107,20 @@ Nome repo consigliato, neutro: **`benzina-personale`**
    la data prezzi di oggi, poi "Aggiungi a Home" da Safari.
 7. Widget: installa Scriptable, incolla
    `widget/benzina-personale-widget.js`, imposta `SITE_URL` con l'URL
-   Netlify e controlla comune, carburante e litri in testa allo script.
+   Netlify, il comune e `MODELLO` con il nome esatto mostrato dal sito
+   in "La tua auto" dopo la selezione del modello: carburanti e litri
+   del serbatoio vengono dal database modelli dello script, senza
+   regolare i litri a mano (override facoltativo `LITRI_ABITUALI`).
    Per condividerlo con ragazza e amici: manda il file, ognuno cambia
-   solo comune e litri (comune nelle province coperte dal JSON leggero).
+   solo comune e modello (comune nelle province coperte dal JSON leggero).
 
 ## Riusarlo per un altro comune
 
 - Sito: cerca il comune nella barra di ricerca; per cambiare il comune
   di apertura, modifica la riga `comuni.find(c=>c.comune==='Carbonera'…)`
   in `site/index.html`.
-- Widget: cambia `HOME` (comune e provincia) e `LITRI` in testa allo
-  script. Se il comune è fuori dalle province del JSON leggero, allarga
+- Widget: cambia `HOME` (comune e provincia) e `MODELLO` in testa allo
+  script (nome esatto dal database modelli del sito). Se il comune è fuori dalle province del JSON leggero, allarga
   la lista `widget_provinces` in `scripts/build_data.py` e rigenera.
 
 ## Sviluppo locale
