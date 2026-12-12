@@ -1,17 +1,51 @@
+# =====================================================================
+# COME INSTALLARE/AGGIORNARE QUESTO WORKFLOW (Andrea, una volta sola)
+# Il connettore GitHub di Dino NON puo' caricare file workflow: va
+# incollato a mano dall'interfaccia web di GitHub.
+#   1. Apri github.com/andreadrrrose/benzina-personale
+#   2. Vai in .github/workflows/ e apri aggiorna-prezzi.yml
+#      (se non esiste: "Add file" > "Create new file", nome esatto
+#       .github/workflows/aggiorna-prezzi.yml)
+#      In alternativa: scheda Actions > "Aggiorna prezzi MIMIT" >
+#      menu "..." in alto a destra > "View workflow file".
+#   3. Icona matita (Edit), seleziona TUTTO il contenuto e sostituiscilo
+#      incollando questo file per intero.
+#   4. "Commit changes" sul branch main.
+#   5. Scheda Actions > "Aggiorna prezzi MIMIT" > "Run workflow" per
+#      provarlo subito a mano: deve finire verde (o dire che i dati di
+#      oggi ci sono gia'). Da li' in poi parte da solo ogni mattina.
+# Se un run finisce ROSSO: i prezzi NON sono stati aggiornati (estrazione
+# vecchia o controllo fallito). Leggi il messaggio nel Summary del run;
+# i dati precedenti restano online con la loro data, niente viene
+# spacciato per nuovo.
+# =====================================================================
 name: Aggiorna prezzi MIMIT
 
 # Aggiornamento giornaliero automatico, gratuito, senza segreti:
 # scarica i CSV MIMIT, rigenera i JSON in site/data e li committa solo se
-# cambiati e se il controllo di sanità passa. Il sito su Netlify NON viene
+# cambiati e se il controllo di sanita' passa. Il sito su Netlify NON viene
 # redeployato a ogni aggiornamento (piano free Netlify a crediti): sito e
 # widget leggono i JSON freschi dall'URL raw di questo repo.
+#
+# Orari: i cron GitHub sono in UTC, l'Italia e' UTC+1 (ora solare CET) o
+# UTC+2 (ora legale CEST), e i prezzi MIMIT sono in vigore dalle 08:00.
+# Per coprire le 08:30-09:30 italiane tutto l'anno ci sono piu' cron UTC;
+# la guardia nel primo step lascia lavorare solo il primo run utile
+# (ora locale Europe/Rome >= 08:30 e dati di oggi non ancora presenti),
+# gli altri escono subito verdi senza fare nulla. I cron successivi sono
+# retry: se alle 08:30 MIMIT non ha ancora pubblicato l'estrazione di
+# oggi (o il run e' fallito/in ritardo), si riprova alle ~09:30 e alle
+# ~10:30 italiane. Un solo commit effettivo al giorno.
+#   06:30 UTC = 08:30 CEST (estate) / 07:30 CET (inverno: guardia salta)
+#   07:30 UTC = 09:30 CEST (retry)  / 08:30 CET (inverno: run principale)
+#   08:30 UTC = 10:30 CEST (retry tardivo) / 09:30 CET (retry)
+#   09:30 UTC = 11:30 CEST (retry extra)   / 10:30 CET (retry tardivo)
 on:
   schedule:
-    # I cron di GitHub Actions sono in UTC. 05:30 UTC = 06:30 in Italia
-    # con ora solare, 07:30 con ora legale: approssimazione dichiarata,
-    # l'orario esatto italiano cambia due volte l'anno. I CSV MIMIT
-    # portano i prezzi in vigore alle 8:00 del giorno di estrazione.
-    - cron: "30 5 * * *"
+    - cron: "30 6 * * *"
+    - cron: "30 7 * * *"
+    - cron: "30 8 * * *"
+    - cron: "30 9 * * *"
   workflow_dispatch: {}
 
 permissions:
@@ -27,22 +61,78 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+
+      - name: Guardia orario/dati gia' aggiornati (un solo run effettivo)
+        id: guardia
+        env:
+          EVENTO: ${{ github.event_name }}
+        run: |
+          ORA_ROMA=$(TZ=Europe/Rome date +%H:%M)
+          OGGI_ROMA=$(TZ=Europe/Rome date +%F)
+          MINUTI=$((10#$(TZ=Europe/Rome date +%H) * 60 + 10#$(TZ=Europe/Rome date +%M)))
+          PRECEDENTE=$(python3 -c "import json; print(json.load(open('site/data/meta.json'))['data_estrazione'])" 2>/dev/null || echo "sconosciuta")
+          echo "precedente=$PRECEDENTE" >> "$GITHUB_OUTPUT"
+          echo "Oggi (Europe/Rome): $OGGI_ROMA, ora locale $ORA_ROMA, estrazione gia' committata: $PRECEDENTE"
+          if [ "$EVENTO" = "schedule" ] && [ "$MINUTI" -lt 510 ]; then
+            # Cron "dell'altra stagione": in Italia sono prima delle 08:30,
+            # i prezzi delle 08:00 non sono ancora in vigore. Salta verde:
+            # il cron successivo e' quello giusto per questa stagione.
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            echo "### Saltato: in Italia sono le $ORA_ROMA (prima delle 08:30). Partira' il cron successivo." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$EVENTO" = "schedule" ] && [ "$PRECEDENTE" = "$OGGI_ROMA" ]; then
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            echo "### Saltato: prezzi di oggi ($OGGI_ROMA) gia' aggiornati da un run precedente." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-python@v5
+        if: steps.guardia.outputs.proceed == 'true'
         with:
           python-version: "3.12"
+
       - name: Rigenera JSON dai CSV MIMIT
-        run: python3 scripts/build_data.py
-      - name: Controllo di sanità (se fallisce, nessun commit)
-        run: python3 scripts/check_data.py
+        if: steps.guardia.outputs.proceed == 'true'
+        run: |
+          if ! python3 scripts/build_data.py; then
+            echo "### ERRORE: download/rigenerazione dati MIMIT fallita. Nessun commit: restano i dati precedenti." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Controllo sanita' e freschezza (se fallisce, job rosso e nessun commit)
+        if: steps.guardia.outputs.proceed == 'true'
+        env:
+          PRECEDENTE: ${{ steps.guardia.outputs.precedente }}
+        run: |
+          NUOVA=$(python3 -c "import json; print(json.load(open('site/data/meta.json'))['data_estrazione'])")
+          OGGI_ROMA=$(TZ=Europe/Rome date +%F)
+          echo "Estrazione scaricata: $NUOVA | gia' committata: $PRECEDENTE | oggi: $OGGI_ROMA"
+          if [ "$NUOVA" \< "$PRECEDENTE" ]; then
+            echo "### ERRORE: MIMIT ha restituito un'estrazione ($NUOVA) piu' vecchia di quella gia' pubblicata ($PRECEDENTE). Nessun commit." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          # Default check_data: estrazione di oggi o ieri, sigle provincia
+          # valide, coerenza meta/file, prezzi singoli max 10 giorni.
+          if ! python3 scripts/check_data.py; then
+            echo "### ERRORE: controllo dati fallito (estrazione $NUOVA, oggi $OGGI_ROMA). Prezzi NON aggiornati: restano quelli precedenti con la loro data. Un retry schedulato riprovera' piu' tardi; se resta rosso, controllare MIMIT/workflow." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "nuova=$NUOVA" >> "$GITHUB_OUTPUT"
+        id: controllo
+
       - name: Committa i JSON aggiornati, solo se cambiati
+        if: steps.guardia.outputs.proceed == 'true'
+        env:
+          NUOVA: ${{ steps.controllo.outputs.nuova }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add site/data
           if git diff --cached --quiet; then
             echo "Dati invariati: nessun commit."
+            echo "### Dati invariati (estrazione $NUOVA): nessun commit." >> "$GITHUB_STEP_SUMMARY"
           else
-            DATA_PREZZI=$(python3 -c "import json; print(json.load(open('site/data/meta.json'))['data_estrazione'])")
-            git commit -m "Prezzi MIMIT aggiornati (estrazione $DATA_PREZZI)"
+            git commit -m "Prezzi MIMIT aggiornati (estrazione $NUOVA)"
             git push
+            echo "### Prezzi aggiornati: estrazione $NUOVA committata." >> "$GITHUB_STEP_SUMMARY"
           fi
