@@ -774,16 +774,30 @@ function parseCoordinateInput(value) {
 // concesso. Nota: il timeout abbandona l'attesa ma non cancella la
 // richiesta iOS pendente; per questo nel widget si fa UN solo tentativo
 // (niente retry che cambia accuratezza mentre il primo e' in corso).
-async function positionAttempt(setAccuracy, timeoutMs) {
+async function positionAttempt(setAccuracy, timeoutMs, onLateFix) {
   if (typeof setAccuracy === "function") {
     try { setAccuracy(); } catch (e) { /* accuratezza non impostabile: si prova lo stesso */ }
   }
   let timer = null;
+  let timedOut = false;
   try {
+    const request = Location.current();
+    // Fix tardivo: il timeout abbandona l'attesa ma la richiesta iOS
+    // resta pendente; se arriva mentre lo script e' ancora vivo
+    // (es. alert aperto), la salviamo in cache comunque.
+    if (typeof onLateFix === "function") {
+      request.then(pos => {
+        if (!timedOut) return;
+        const la = pos && (pos.latitude != null ? pos.latitude : pos.lat);
+        const lo = pos && (pos.longitude != null ? pos.longitude : pos.lon);
+        if (validCoords(la, lo)) onLateFix({ lat: la, lon: lo });
+      }, () => {});
+    }
     const pos = await Promise.race([
-      Location.current(),
+      request,
       new Promise((_, reject) => {
         timer = setTimeout(() => {
+          timedOut = true;
           const err = new Error("timeout posizione");
           err.isPositionTimeout = true;
           reject(err);
@@ -797,7 +811,7 @@ async function positionAttempt(setAccuracy, timeoutMs) {
     }
     return { ok: true, lat, lon };
   } catch (e) {
-    if (e && e.isPositionTimeout) return { ok: false, kind: "timeout", detail: null };
+    if (e && e.isPositionTimeout) return { ok: false, kind: "timeout", detail: `timeout dopo ${Math.round(timeoutMs/1000)} s` };
     const detail = sanitizePositionError(e);
     const kind = /denied|not authorized|permission|permesso|negat/i.test(detail)
       ? "permission" : "error";
@@ -827,11 +841,15 @@ async function currentPosition(options) {
   const inApp = explicit || !!(typeof config !== "undefined" && config.runsInApp);
   const accuracy = name => typeof Location[name] === "function"
     ? () => Location[name]() : null;
+  // In app: UNA richiesta lunga ad accuratezza massima permissiva
+  // (3 km): iOS risponde con la posizione Wi-Fi/cella gia' nota senza
+  // aspettare un fix GPS preciso. Le vecchie chiamate sequenziali
+  // 100 m -> 1 km -> 3 km si accavallavano con richieste pendenti e
+  // andavano in timeout anche in app (caso reale 12/12/2026).
   const attempts = inApp
     ? [
-        { setAccuracy: accuracy("setAccuracyToHundredMeters"), timeoutMs: 12000 },
+        { setAccuracy: accuracy("setAccuracyToThreeKilometers"), timeoutMs: 40000 },
         { setAccuracy: accuracy("setAccuracyToKilometer"), timeoutMs: 15000 },
-        { setAccuracy: accuracy("setAccuracyToThreeKilometers"), timeoutMs: 20000 },
       ]
     : [
         { setAccuracy: accuracy("setAccuracyToThreeKilometers"), timeoutMs: 6000 },
@@ -840,11 +858,16 @@ async function currentPosition(options) {
   let tried = 0;
   for (const attempt of attempts) {
     tried += 1;
-    const result = await positionAttempt(attempt.setAccuracy, attempt.timeoutMs);
+    const result = await positionAttempt(attempt.setAccuracy, attempt.timeoutMs, options && options.onLateFix);
     if (result.ok) return { ...result, attempts: tried };
     failure = { ...result, attempts: tried };
     // Permesso negato: i tentativi successivi darebbero lo stesso esito.
     if (failure.kind === "permission") break;
+    // Timeout: la richiesta e' ancora pendente, una seconda chiamata
+    // si accavallerebbe. Si riprova solo dopo un errore immediato
+    // (es. kCLErrorDomain error 0, posizione momentaneamente ignota).
+    if (failure.kind === "timeout") break;
+    await new Promise(r => setTimeout(r, 2000));
   }
   console.warn("Posizione non disponibile:", failure && failure.kind,
     (failure && failure.detail) || "");
@@ -1422,7 +1445,9 @@ function handleShortcutParameter(value) {
 // Tap sul widget (?aggiorna=1): GPS con calma in app, salvataggio
 // cache, avviso con esito e pulsante per aprire il sito.
 async function handleUpdateRequest() {
-  const gps = await currentPosition({ explicit: true });
+  const gps = await currentPosition({ explicit: true,
+    onLateFix: pos => { const sv = saveLastPosition(pos);
+      console.log("Fix tardivo salvato in cache:", sv.saved); } });
   let title;
   let message;
   if (gps && gps.ok) {
@@ -1444,10 +1469,18 @@ async function handleUpdateRequest() {
     }
   } else {
     title = "Posizione non aggiornata";
+    const cacheInfo = loadPositionCache();
+    const cacheNote = cacheInfo.position
+      ? `Ultima posizione nota di ${formatAge(cacheInfo.position.savedAt)} fa resta valida.`
+      : "Nessuna posizione in cache: il widget usa il comune impostato.";
     message = (gps && gps.kind === "permission"
       ? "Permesso posizione negato a Scriptable: controlla Impostazioni iOS > Scriptable > Posizione. "
-      : "Il GPS non ha risposto in tempo. ") +
-      "La cache precedente resta valida.";
+      : gps && gps.kind === "timeout"
+        ? `Nessuna risposta da iOS (${gps.detail}, accuratezza 3 km). ` +
+          "Se il fix arriva nei prossimi minuti viene salvato comunque. " +
+          "Prova all'aperto o vicino a una finestra e riprova. "
+        : `Errore iOS: ${(gps && gps.detail) || "sconosciuto"}. `) +
+      cacheNote;
   }
   try {
     const alert = new Alert();
