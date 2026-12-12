@@ -6,29 +6,63 @@
  "fonte": "MIMIT - Osservaprezzi carburanti (open data)",
  "licenza": "IODL 2.0",
  "url_dataset": "https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti",
- "impianti_anagrafica": 23967,
+ "righe_anagrafica_grezze": 23967,
+ "impianti_anagrafica": 23963,
+ "impianti_esclusi_provincia_non_valida": 4,
+ "province_non_valide_escluse": {
+  "ANZIO": 1,
+  "MERCATO SAN SEVERINO": 1,
+  "ROMA": 1,
+  "ZOCCA": 1
+ },
+ "righe_anagrafica_duplicate": 0,
  "impianti_con_coordinate": 23959,
  "righe_anagrafica_riparate": 116,
- "impianti_con_prezzi": 21486,
+ "impianti_con_prezzi": 21356,
+ "province_con_prezzi": 107,
+ "comuni_con_impianti": 5245,
+ "widget_province": [
+  "TV",
+  "VE",
+  "PD",
+  "VI",
+  "BL",
+  "PN",
+  "UD"
+ ],
+ "widget_impianti": 1722,
+ "widget_comuni": 492,
+ "file_provincia_stale_rimossi": [],
  "prezzi_grezzi": 92787,
- "prezzi_tenuti": 73826,
+ "prezzi_tenuti": 73294,
  "esclusioni": {
-  "prezzi_tenuti": 73826,
   "esclusi_carburante_speciale": 18473,
-  "esclusi_prezzo_vecchio": 359,
-  "esclusi_senza_anagrafica": 120,
   "esclusi_prezzo_anomalo": 9,
-  "esclusi_prezzo_anomalo_mediana": 66,
-  "anomali_gasolio_self": 27,
-  "anomali_metano_servito": 11,
-  "anomali_gasolio_servito": 21,
-  "anomali_gpl_servito": 1,
-  "anomali_metano_self": 1,
-  "anomali_benzina_servito": 3,
-  "anomali_benzina_self": 2
+  "esclusi_prezzo_anomalo_mediana": 63,
+  "esclusi_prezzo_vecchio": 815,
+  "esclusi_provincia_non_valida": 13,
+  "esclusi_senza_anagrafica": 120
+ },
+ "dettaglio_anomali_mediana": {
+  "benzina_self": 2,
+  "benzina_servito": 3,
+  "gasolio_self": 26,
+  "gasolio_servito": 19,
+  "gpl_servito": 1,
+  "metano_self": 1,
+  "metano_servito": 11
+ },
+ "stats_esclusi_alti": {
+  "soglia": "oltre 30% sopra la mediana del gruppo (gruppi con almeno 10 prezzi)",
+  "per_livello": {
+   "nazionale": 45,
+   "province": 38,
+   "regioni": 41
+  }
  },
  "criteri_pulizia": {
   "carburanti": "solo Benzina, Gasolio, GPL, Metano standard; speciali esclusi",
+  "province": "solo sigle provincia valide (whitelist 107); righe con provincia non valida scartate",
   "intervalli_prezzo": {
    "benzina": [
     1.0,
@@ -47,13 +81,14 @@
     3.5
    ]
   },
-  "eta_massima_prezzo_giorni": 30,
+  "eta_massima_prezzo_giorni": 10,
   "anomalie_sotto_mediana": {
    "benzina": "esclusi se oltre 20% sotto la mediana provinciale",
    "gasolio": "esclusi se oltre 20% sotto la mediana provinciale",
    "gpl": "esclusi se oltre 25% sotto la mediana provinciale",
    "metano": "esclusi se oltre 30% sotto la mediana provinciale"
   },
-  "prezzi_anomali_esclusi": 66
+  "prezzi_anomali_esclusi": 63,
+  "statistiche": "mediana su tutti i prezzi del gruppo; media/min/max/n escludono i prezzi oltre il 30% sopra la mediana (contati in esclusi_alti, stazione mantenuta in lista)"
  }
 }

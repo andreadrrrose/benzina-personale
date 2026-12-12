@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Benzina personale — Benzina più economica vicino a te</title>
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="description" content="Strumento personale, non un servizio pubblico: distributori più economici per comune dai dati aperti MIMIT Osservaprezzi carburanti.">
@@ -38,7 +38,7 @@ a{color:var(--lime)}
 .logo{display:flex;align-items:center;gap:11px;font-weight:850;font-size:1.28rem;letter-spacing:-.03em}
 .logo-mark{width:40px;height:40px;border-radius:13px;background:linear-gradient(145deg,var(--lime),#7ed321);
   display:grid;place-items:center;box-shadow:0 8px 24px rgba(184,241,53,.28);flex:none}
-.logo .furbo{color:var(--lime)}
+.logo .accent{color:var(--lime)}
 .topnav{margin-left:auto;display:flex;gap:6px}
 .topnav a{color:var(--muted);text-decoration:none;font-weight:650;font-size:.94rem;padding:9px 13px;border-radius:999px}
 .topnav a:hover{background:var(--surface2);color:var(--ink)}
@@ -72,7 +72,24 @@ input[type=search]:focus{border-color:var(--lime);box-shadow:0 0 0 4px rgba(184,
 .suggest{list-style:none;margin:8px 0 0;padding:6px;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:none;background:#0a111d}
 .suggest li{padding:12px 13px;cursor:pointer;border-radius:11px;min-height:48px}
 .suggest li:hover,.suggest li.sel{background:var(--surface3)}
+.suggest li[aria-disabled="true"]{cursor:default;color:var(--muted);line-height:1.5}
 .suggest small{color:var(--muted)}
+.verdict{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 11px;margin-top:10px;
+  font-size:.86rem;font-weight:850;border:1px solid var(--line)}
+.verdict.ok{background:var(--lime-soft);color:var(--lime);border-color:rgba(184,241,53,.45)}
+.verdict.no{background:rgba(255,90,70,.12);color:var(--red);border-color:rgba(255,138,122,.45)}
+.verdict.mid{background:rgba(255,178,36,.12);color:var(--amber);border-color:rgba(255,178,36,.45)}
+.age-badge{display:inline-block;background:rgba(255,178,36,.14);color:var(--amber);border:1px solid rgba(255,178,36,.45);
+  border-radius:999px;padding:2px 8px;font-size:.76rem;font-weight:800;margin-left:6px;white-space:nowrap}
+.total-line{color:#dbe6f4;font-size:.9rem;font-weight:700;margin-top:5px;line-height:1.5}
+input[type=text]{width:100%;padding:14px;font-size:1rem;font-weight:650;color:var(--ink);
+  border:1.5px solid var(--line);border-radius:14px;outline:none;background:#0a111d;min-height:52px}
+input[type=text]:focus{border-color:var(--lime);box-shadow:0 0 0 4px rgba(184,241,53,.16)}
+textarea{width:100%;padding:12px;font-size:.85rem;color:var(--ink);border:1.5px solid var(--line);
+  border-radius:14px;background:#0a111d;min-height:110px;font-family:ui-monospace,Menlo,monospace}
+.chip[aria-pressed="true"]{border-color:var(--lime);background:var(--lime-soft)}
+.btn:disabled{opacity:.55;cursor:wait}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
 .seg{display:flex;background:#0a111d;border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px;flex-wrap:wrap}
 .seg button{border:0;background:transparent;padding:10px 16px;border-radius:999px;font-size:.96rem;cursor:pointer;
@@ -110,7 +127,7 @@ input[type=search]:focus{border-color:var(--lime);box-shadow:0 0 0 4px rgba(184,
 .delta{display:block;font-size:.8rem;font-weight:750;color:var(--lime);margin-top:2px;white-space:nowrap}
 .delta.over{color:var(--amber)}
 .meta{min-width:0}.meta b{display:block;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.meta span{color:var(--muted);font-size:.88rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.meta span{color:var(--muted);font-size:.88rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;line-height:1.4;overflow-wrap:anywhere}
 .save{text-align:right;color:var(--lime);font-weight:850;white-space:nowrap}
 .save small{display:block;color:var(--muted);font-weight:650;font-size:.78rem;margin-top:2px}
 .note{color:var(--muted);font-size:.9rem;line-height:1.6}
@@ -127,8 +144,18 @@ select:focus,input[type=number]:focus{border-color:var(--lime);box-shadow:0 0 0 
 .btn.secondary{background:var(--surface3);color:var(--ink);border:1px solid var(--line)}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px;align-items:center}
 .err{background:rgba(255,90,70,.12);border:1px solid rgba(255,138,122,.45);color:#ffd9d2;border-radius:16px;padding:16px;display:none;line-height:1.6}
-.offline{background:rgba(255,178,36,.12);border:1px solid rgba(255,178,36,.45);color:#ffe1a3;
+.offline,.stale{background:rgba(255,178,36,.12);border:1px solid rgba(255,178,36,.45);color:#ffe1a3;
   border-radius:16px;padding:14px 16px;display:none;margin-bottom:18px;font-weight:700;line-height:1.55}
+.stale[hidden]{display:none!important}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.chips span{color:var(--muted);font-size:.88rem;font-weight:700}
+.chip{border:1px solid var(--line);background:var(--surface3);color:var(--ink);border-radius:999px;
+  padding:9px 14px;font-size:.92rem;font-weight:750;cursor:pointer;min-height:44px}
+.chip:hover{border-color:var(--lime)}
+.map-link{display:inline-flex;align-items:center;gap:6px;margin-top:10px;color:var(--lime);font-weight:800;
+  text-decoration:none;border:1px solid rgba(184,241,53,.4);border-radius:999px;padding:8px 13px;min-height:40px}
+.map-link:hover{background:var(--lime-soft)}
+.station .map-link{margin-top:8px;padding:6px 11px;min-height:36px;font-size:.88rem}
 footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
 .bottomnav{display:none}
 @media(max-width:960px){
@@ -138,7 +165,8 @@ footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
   .hero{padding-top:30px}
   .bottomnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:12px;right:12px;bottom:12px;z-index:40;
     background:rgba(13,22,36,.92);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:20px;
-    padding:7px;box-shadow:0 18px 44px rgba(0,0,0,.5)}
+    padding:7px 7px calc(7px + env(safe-area-inset-bottom,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));
+    box-shadow:0 18px 44px rgba(0,0,0,.5)}
   .bottomnav a{color:var(--muted);text-decoration:none;font-size:.76rem;font-weight:750;text-align:center;
     padding:8px 2px;border-radius:14px;display:grid;justify-items:center;gap:3px;min-height:52px}
   .bottomnav a:hover,.bottomnav a:focus-visible{background:var(--surface3);color:var(--ink)}
@@ -165,10 +193,10 @@ footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
     <span class="logo-mark" aria-hidden="true">
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none"><path d="M12 2.7c3.2 3.7 6 7.2 6 11a6 6 0 1 1-12 0c0-3.8 2.8-7.3 6-11Z" fill="#16240a"/><path d="M8.8 14.2a3.4 3.4 0 0 0 2.6 3.5" stroke="#b8f135" stroke-width="1.8" stroke-linecap="round"/></svg>
     </span>
-    <span>Pieno<span class="furbo">Furbo</span></span>
+    <span>Benzina <span class="accent">personale</span></span>
   </div>
   <nav class="topnav" aria-label="Sezioni">
-    <a href="#prezzi">Prezzi</a><a href="#auto">La tua auto</a><a href="#statistiche">Statistiche</a><a href="#app">App</a>
+    <a href="#prezzi">Prezzi</a><a href="#auto">La tua auto</a><a href="#condividi">Condividi</a><a href="#statistiche">Statistiche</a><a href="#app">App</a>
   </nav>
   <div class="trust-chip"><span class="dot" aria-hidden="true"></span><span id="refdate">Caricamento dati MIMIT…</span></div>
 </div></header>
@@ -187,29 +215,47 @@ footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
 <main class="wrap" id="prezzi">
   <div class="err" id="err"></div>
   <div class="offline" id="offline-note" role="status"></div>
+  <div class="stale" id="stale-banner" role="alert" hidden></div>
+  <div class="stale" id="link-note" role="status" hidden></div>
   <div class="layout">
     <div class="col">
       <section class="card" aria-label="Ricerca prezzi">
+        <div class="chips" style="margin:0 0 16px" aria-label="Profili rapidi">
+          <span>Profilo:</span>
+          <button class="chip" type="button" id="profile-andrea">Andrea · Corsa GPL · Carbonera</button>
+          <button class="chip" type="button" id="profile-208">208 diesel · Resana</button>
+          <button class="chip" type="button" id="profile-custom" hidden></button>
+          <button class="chip" type="button" id="profile-save">Salva come mio profilo</button>
+          <button class="chip" type="button" id="profile-delete" hidden>Elimina mio profilo</button>
+        </div>
+        <p class="note" id="profile-note" role="status" style="margin:0 0 14px">Un tocco imposta comune, auto, carburanti, modalità, litri e consumi. Il profilo personalizzato resta solo su questo dispositivo.</p>
         <label for="q">Cerca il tuo comune</label>
         <div class="searchbox">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.8-3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <input type="search" id="q" placeholder="Es. Carbonera, Treviso, Milano…" autocomplete="off">
+          <input type="search" id="q" placeholder="Es. Carbonera, Treviso, Milano…" autocomplete="off"
+            role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
         </div>
-        <ul class="suggest" id="suggest"></ul>
+        <ul class="suggest" id="suggest" role="listbox" aria-label="Comuni suggeriti"></ul>
+        <div class="chips" aria-label="Comuni preferiti">
+          <span>Preferiti:</span>
+          <button class="chip" type="button" data-comune="Carbonera" data-provincia="TV">Carbonera</button>
+          <button class="chip" type="button" data-comune="Resana" data-provincia="TV">Resana</button>
+          <button class="chip" type="button" data-comune="Castelfranco Veneto" data-provincia="TV">Castelfranco Veneto</button>
+        </div>
         <div class="actions">
           <button class="btn secondary" id="geo-btn" type="button">Usa la mia posizione</button>
         </div>
         <p class="geo-status" id="geo-status" role="status">Oppure cerca un comune: la posizione viene chiesta solo se tocchi il pulsante e resta in questa pagina, senza invio a server.</p>
         <div class="row">
           <div class="seg" id="fuels" aria-label="Carburante">
-            <button data-f="benzina" class="on">Benzina</button>
-            <button data-f="gasolio">Gasolio</button>
-            <button data-f="gpl">GPL</button>
-            <button data-f="metano">Metano</button>
+            <button data-f="benzina" class="on" aria-pressed="true">Benzina</button>
+            <button data-f="gasolio" aria-pressed="false">Gasolio</button>
+            <button data-f="gpl" aria-pressed="false">GPL</button>
+            <button data-f="metano" aria-pressed="false">Metano</button>
           </div>
           <div class="seg" id="modes" aria-label="Modalità">
-            <button data-m="self" class="on">Self</button>
-            <button data-m="servito">Servito</button>
+            <button data-m="self" class="on" aria-pressed="true">Self</button>
+            <button data-m="servito" aria-pressed="false">Servito</button>
           </div>
         </div>
       </section>
@@ -225,10 +271,13 @@ footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
         <div class="results-head">
           <h2 id="results-title"></h2>
           <div class="seg" id="sorts" aria-label="Ordinamento">
-            <button data-s="prezzo" class="on">Prezzo</button>
-            <button data-s="distanza">Distanza</button>
+            <button data-s="totale" class="on" aria-pressed="true">Costo totale</button>
+            <button data-s="prezzo" aria-pressed="false">Prezzo</button>
+            <button data-s="distanza" aria-pressed="false">Distanza</button>
           </div>
         </div>
+        <p class="note" style="margin:0 0 6px">Di default ordino per <b>costo totale stimato</b>: prezzo × i tuoi litri + costo della deviazione andata/ritorno in più rispetto al distributore più vicino. È una stima con distanza in linea d'aria, non una promessa: puoi tornare a Prezzo o Distanza in un tocco.</p>
+        <p class="sr-only" id="results-live" aria-live="polite"></p>
         <div id="results"></div>
         <p class="note" id="distance-note">Distanza dal centro del comune cercato, quando le coordinate sono disponibili. Il confronto è con la media provinciale dello stesso carburante e modalità. Controlla sempre il prezzo esposto al distributore prima di fare rifornimento.</p>
       </section>
@@ -243,9 +292,10 @@ footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
             <label for="car-model">Modello auto (facoltativo)</label>
             <div class="searchbox">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.8-3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              <input type="search" id="car-model" placeholder="Es. Panda GPL, Sandero, Clio…" autocomplete="off">
+              <input type="search" id="car-model" placeholder="Es. Panda GPL, Sandero, Clio…" autocomplete="off"
+                role="combobox" aria-expanded="false" aria-controls="model-suggest" aria-autocomplete="list">
             </div>
-            <ul class="suggest" id="model-suggest"></ul>
+            <ul class="suggest" id="model-suggest" role="listbox" aria-label="Modelli suggeriti"></ul>
             <p class="note" id="model-note">Database locale di modelli diffusi in Italia: scegliendo il modello si impostano carburanti e serbatoi. Valori da schede tecniche pubbliche; dove segnato “stima” è il valore tipico utilizzabile, sempre correggibile a mano qui sotto.</p>
             <p class="note" id="widget-model-note" hidden></p>
           </div>
@@ -282,6 +332,38 @@ footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
           <button class="btn secondary" id="car-reset" type="button">Azzera la mia auto</button>
         </div>
         <p class="note">La scelta resta salvata solo su questo dispositivo: niente account, niente dati inviati.</p>
+      </section>
+
+      <section class="card" id="condividi" aria-label="Condividi con un amico">
+        <h2>Condividi con un amico</h2>
+        <p class="sub">Crea il tuo link e widget: imposta comune (quello selezionato ora), auto o carburanti, modalità e litri qui sopra, poi genera. Nessun dato viene inviato: la configurazione viaggia solo dentro il link o nel file che scarichi.</p>
+        <div class="grid">
+          <div>
+            <label for="share-name">Nome (facoltativo, es. Marco)</label>
+            <input type="text" id="share-name" maxlength="40" placeholder="Es. Marco" autocomplete="off">
+          </div>
+          <div>
+            <label for="share-link">Link personale</label>
+            <input type="text" id="share-link" readonly placeholder="Tocca “Genera link”">
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="share-generate" type="button">Genera link</button>
+          <button class="btn secondary" id="share-copy" type="button">Copia link</button>
+          <button class="btn secondary" id="share-native" type="button">Condividi…</button>
+        </div>
+        <div class="actions">
+          <button class="btn secondary" id="widget-download" type="button">Scarica script widget personalizzato (.js)</button>
+          <button class="btn secondary" id="widget-copy" type="button">Copia script widget</button>
+        </div>
+        <p class="note" id="share-status" role="status"></p>
+        <div id="widget-fallback" hidden>
+          <label for="widget-config">Blocco configurazione da incollare in testa allo script generico</label>
+          <textarea id="widget-config" readonly></textarea>
+          <div class="actions"><button class="btn secondary" id="widget-config-copy" type="button">Copia blocco configurazione</button></div>
+        </div>
+        <p class="note"><b>Per l'amico, in breve:</b> apri il link, la configurazione si applica e si salva sul tuo telefono; poi Condividi → “Aggiungi a Home” per averlo come app. Widget iPhone: installa Scriptable, nuovo script, incolla lo script personalizzato (o apri il file scaricato), eseguilo una volta e concedi la posizione, poi aggiungi il widget Scriptable in Home e scegli quello script. Toccare il widget aggiorna la posizione.</p>
+        <p class="note">Il widget leggero copre solo le province TV, VE, PD, VI, BL, PN, UD: fuori da lì usa il link (che funziona in tutta Italia) e il widget ripiegherà sul comune impostato o non troverà distributori.</p>
       </section>
 
       <section class="card" id="statistiche" aria-label="Medie nazionali">
@@ -332,13 +414,226 @@ async function fetchJSON(path){
  const bases=[DATA_BASE,DATA_FALLBACK];
  let lastErr=null;
  for(const base of bases){
-  try{const r=await fetch(base+path);if(!r.ok)throw new Error(base+path);
+  const ctrl=('AbortController' in window)?new AbortController():null;
+  const timer=ctrl?setTimeout(()=>ctrl.abort(),12000):null;
+  try{const r=await fetch(base+path,ctrl?{signal:ctrl.signal}:undefined);if(!r.ok)throw new Error(base+path);
    if(r.headers.get('X-Benzina-Cache')==='fallback')dataFromCache=true;
-   return await r.json();}catch(e){lastErr=e;}
+   return await r.json();}
+  catch(e){lastErr=e;}
+  finally{if(timer)clearTimeout(timer);}
  }
  throw lastErr||new Error(path);
 }
-let comuni=[],stats=null,meta=null,sel=null,fuel='benzina',mode='self',sortMode='prezzo',provCache={},dataFromCache=false,userPos=null,positionProvinces=[];
+const FUELS=['benzina','gasolio','gpl','metano'];
+const DEFAULT_MODES={benzina:'self',gasolio:'self',gpl:'servito',metano:'servito'};
+// Consumi di default dichiarati (modificabili in "La tua auto", persistiti):
+// valori tipici di un'auto media; il GPL consuma piu' litri, il metano si
+// misura in kg. Servono solo a stimare il costo della deviazione.
+const DEFAULT_CONSUMPTION={benzina:6.5,gasolio:5.5,gpl:8.5,metano:4.5};
+const PREFS_KEY='benzina-personale-preferenze-v1';
+const PROFILE_KEY='benzina-personale-profilo-v1';
+const WIDGET_URL='https://raw.githubusercontent.com/andreadrrrose/benzina-personale/main/widget/benzina-personale-widget.js';
+const WIDGET_PROVINCES=['TV','VE','PD','VI','BL','PN','UD'];
+let comuni=[],stats=null,meta=null,sel=null,fuel='benzina',modes={...DEFAULT_MODES},sortMode='totale',provCache={},dataFromCache=false,userPos=null,positionProvinces=[],loadedProvinces=[],failedProvinces=[];
+let geoSeq=0,selectSeq=0,pendingComune=null;
+function modeFor(f){return modes[f]==='servito'?'servito':'self';}
+function validModes(v){
+ const out={...DEFAULT_MODES};
+ if(v&&typeof v==='object')for(const f of FUELS)if(v[f]==='self'||v[f]==='servito')out[f]=v[f];
+ return out;
+}
+/*PURE-START*/
+// Funzioni pure (niente DOM/localStorage): testate con stub Node.
+function normalizeText(s){
+ return String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  .replace(/['’`]/g,'').replace(/\s+/g,' ').trim();
+}
+function validConsumption(f,v){
+ const n=Number(String(v??'').replace(',','.'));
+ const max=f==='metano'?15:25;
+ return Number.isFinite(n)&&n>=1&&n<=max?n:null;
+}
+function consumptionFor(f,cfg){
+ const v=cfg?validConsumption(f,cfg.consumo):null;
+ return v!=null?v:DEFAULT_CONSUMPTION[f];
+}
+// "Vale la deviazione?": costo totale stimato per stazione =
+// prezzo x litri abituali/pieno + costo deviazione A/R extra rispetto
+// alla stazione piu' vicina con quel carburante/modalita'.
+// extraKm = 2 x max(0, dist - distPiuVicina); il carburante della
+// deviazione e' prezzato al prezzo di quella stazione.
+// Distanze in linea d'aria: e' una stima dichiarata, non una promessa.
+function deviationCalc(candidates,qty,consumption){
+ const withDist=candidates.filter(s=>s&&Number.isFinite(s.dist));
+ const nearest=withDist.length?withDist.reduce((a,b)=>b.dist<a.dist?b:a):null;
+ const enriched=candidates.map(s=>{
+  const base=s.prezzo*qty;
+  if(!nearest||!Number.isFinite(s.dist))
+   return{...s,extraKm:null,detourCost:null,total:base,verdict:'nd',diffVsNearest:null,isNearest:false};
+  const extraKm=2*Math.max(0,s.dist-nearest.dist);
+  const detourCost=extraKm/100*consumption*s.prezzo;
+  return{...s,extraKm,detourCost,total:base+detourCost,isNearest:s===nearest,diffVsNearest:null,verdict:'nd'};
+ });
+ const nearE=nearest?enriched.find(s=>s.isNearest):null;
+ for(const s of enriched){
+  if(!nearE||s.extraKm==null)continue;
+  s.diffVsNearest=s.total-nearE.total;
+  s.verdict=s.isNearest?'vicina':s.diffVsNearest<-0.05?'conviene':s.diffVsNearest>0.05?'non-conviene':'indifferente';
+ }
+ const bestTotal=enriched.length?enriched.reduce((a,b)=>b.total<a.total?b:a):null;
+ return{stations:enriched,nearest:nearE,bestTotal};
+}
+function sanitizeQtyString(v,max){
+ if(v===''||v==null)return'';
+ const n=Number(String(v).replace(',','.'));
+ return Number.isFinite(n)&&n>0&&n<=(max||150)?String(n):'';
+}
+// Validazione robusta di un oggetto auto salvato (localStorage corrotto
+// o manomesso non deve mai uccidere la pagina).
+function sanitizeCar(v,presets){
+ const fallback={type:'media',model:'',fuels:[{fuel:'benzina',tank:'',usual:'',consumo:''}]};
+ if(!v||typeof v!=='object'||Array.isArray(v))return fallback;
+ const type=presets&&presets[v.type]?v.type:'media';
+ const model=typeof v.model==='string'?v.model.slice(0,80):'';
+ let fuels=[];
+ if(Array.isArray(v.fuels)){
+  for(const c of v.fuels){
+   if(!c||typeof c!=='object'||!FUELS.includes(c.fuel))continue;
+   if(fuels.some(x=>x.fuel===c.fuel))continue;
+   fuels.push({fuel:c.fuel,tank:sanitizeQtyString(c.tank),usual:sanitizeQtyString(c.usual),
+    consumo:validConsumption(c.fuel,c.consumo)!=null?String(validConsumption(c.fuel,c.consumo)):''});
+   if(fuels.length>=2)break;
+  }
+ }
+ if(!fuels.length)fuels=fallback.fuels;
+ return{type,model,fuels};
+}
+function sanitizeProfile(v,presets){
+ if(!v||typeof v!=='object'||Array.isArray(v))return null;
+ const name=typeof v.name==='string'?v.name.trim().slice(0,40):'';
+ const comune=typeof v.comune==='string'?v.comune.trim().slice(0,60):'';
+ const provincia=typeof v.provincia==='string'?v.provincia.trim().toUpperCase().slice(0,2):'';
+ if(!comune)return null;
+ return{name:name||'Mio profilo',comune,provincia,
+  fuel:FUELS.includes(v.fuel)?v.fuel:null,modes:validModes(v.modes),
+  car:sanitizeCar(v.car,presets)};
+}
+// Configurazione condivisibile <-> parametri URL (roundtrip testato).
+function buildShareParams(cfg){
+ const p=new URLSearchParams();
+ if(cfg.nome)p.set('nome',String(cfg.nome).slice(0,40));
+ if(cfg.comune)p.set('comune',cfg.comune);
+ if(cfg.provincia)p.set('provincia',cfg.provincia);
+ if(cfg.carburante)p.set('carburante',cfg.carburante);
+ const m=validModes(cfg.modes);
+ if(cfg.carburante)p.set('modalita',m[cfg.carburante]);
+ p.set('modalita_tutte',FUELS.map(f=>f+':'+m[f]).join(','));
+ if(cfg.modello)p.set('modello',cfg.modello);
+ if(cfg.tipo)p.set('tipo',cfg.tipo);
+ const fuels=(cfg.fuels||[]).filter(c=>FUELS.includes(c.fuel)).slice(0,2);
+ if(fuels.length)p.set('carburanti',fuels.map(c=>c.fuel).join(','));
+ for(const c of fuels){
+  if(c.tank)p.set('serbatoio_'+c.fuel,c.tank);
+  if(c.usual)p.set('litri_'+c.fuel,c.usual);
+  if(c.consumo)p.set('consumo_'+c.fuel,c.consumo);
+ }
+ return p;
+}
+function parseShareParams(params){
+ const get=k=>{const v=params.get(k);return v==null?'':String(v).trim();};
+ const cfg={nome:get('nome').slice(0,40),comune:get('comune'),provincia:get('provincia').toUpperCase(),
+  carburante:FUELS.includes(get('carburante').toLowerCase())?get('carburante').toLowerCase():'',
+  modalita:['self','servito'].includes(get('modalita').toLowerCase())?get('modalita').toLowerCase():'',
+  modello:get('modello').slice(0,80),tipo:get('tipo'),modes:null,fuels:[]};
+ const mt=get('modalita_tutte');
+ if(mt){cfg.modes={...DEFAULT_MODES};
+  for(const part of mt.split(',')){const[f,mode]=part.split(':');
+   if(FUELS.includes(f)&&['self','servito'].includes(mode))cfg.modes[f]=mode;}}
+ const list=get('carburanti').split(',').map(s=>s.trim().toLowerCase())
+  .filter((f,i,a)=>FUELS.includes(f)&&a.indexOf(f)===i).slice(0,2);
+ for(const f of list){
+  cfg.fuels.push({fuel:f,tank:sanitizeQtyString(get('serbatoio_'+f)),
+   usual:sanitizeQtyString(get('litri_'+f)),
+   consumo:validConsumption(f,get('consumo_'+f))!=null?String(validConsumption(f,get('consumo_'+f))):''});
+ }
+ cfg.hasConfig=!!(cfg.modello||cfg.fuels.length||cfg.nome||cfg.modes);
+ return cfg;
+}
+// Personalizza lo script widget generico sostituendo SOLO le costanti di
+// configurazione in testa (nomi verificati nel widget attuale). Se una
+// costante non si trova, la segnala in missing: mai scaricare uno script
+// mezzo configurato in silenzio.
+function widgetConfigValues(cfg){
+ const fuels=(cfg.fuels&&cfg.fuels.length?cfg.fuels:[{fuel:'benzina',tank:'',usual:''}]).slice(0,2);
+ const m=validModes(cfg.modes);
+ const litri={benzina:null,gasolio:null,gpl:null,metano:null};
+ for(const c of fuels){const q=Number(c.usual||c.tank);if(Number.isFinite(q)&&q>0)litri[c.fuel]=q;}
+ return{
+  HOME:{comune:cfg.comune||'Carbonera',provincia:cfg.provincia||'TV',lat:null,lon:null},
+  LAVORO:{comune:'',provincia:cfg.provincia||'TV'},
+  MODELLO:cfg.modello||'',
+  LITRI_ABITUALI:litri,MODALITA:m,
+  FUELS:fuels.map(c=>({fuel:c.fuel,mode:m[c.fuel],
+   litri:Number(c.usual||c.tank)||(c.fuel==='metano'?15:40)}))
+ };
+}
+function personalizeWidgetScript(source,cfg){
+ const v=widgetConfigValues(cfg);
+ const js=x=>JSON.stringify(x);
+ const reps=[
+  ['HOME',/^const HOME\s*=.*$/m,'const HOME = '+js(v.HOME)+';'],
+  ['LAVORO',/^const LAVORO\s*=.*$/m,'const LAVORO = '+js(v.LAVORO)+';'],
+  ['MODELLO',/^const MODELLO\s*=.*$/m,'const MODELLO = '+js(v.MODELLO)+';'],
+  ['LITRI_ABITUALI',/^const LITRI_ABITUALI\s*=.*$/m,'const LITRI_ABITUALI = '+js(v.LITRI_ABITUALI)+';'],
+  ['MODALITA',/^const MODALITA\s*=.*$/m,'const MODALITA = '+js(v.MODALITA)+';'],
+  ['FUELS',/^const FUELS\s*=\s*\[[\s\S]*?\];/m,'const FUELS = '+js(v.FUELS)+';']
+ ];
+ let script=String(source||''),replaced=[],missing=[];
+ for(const[name,re,repl]of reps){
+  if(re.test(script)){script=script.replace(re,repl);replaced.push(name);}
+  else missing.push(name);
+ }
+ return{script,replaced,missing};
+}
+function widgetConfigBlock(cfg){
+ const v=widgetConfigValues(cfg),js=x=>JSON.stringify(x);
+ return['// Configurazione personalizzata: sostituisci queste righe in testa',
+  '// allo script widget generico (sezione CONFIGURAZIONE).',
+  'const HOME = '+js(v.HOME)+';',
+  'const LAVORO = '+js(v.LAVORO)+';',
+  'const MODELLO = '+js(v.MODELLO)+';',
+  'const LITRI_ABITUALI = '+js(v.LITRI_ABITUALI)+';',
+  'const MODALITA = '+js(v.MODALITA)+';',
+  'const FUELS = '+js(v.FUELS)+';'].join('\n');
+}
+/*PURE-END*/
+let savedPrefs=null;
+try{savedPrefs=JSON.parse(localStorage.getItem(PREFS_KEY)||'null');}catch(e){savedPrefs=null;}
+if(!savedPrefs||typeof savedPrefs!=='object'||Array.isArray(savedPrefs))savedPrefs=null;
+if(savedPrefs&&savedPrefs.lastComune&&
+   (typeof savedPrefs.lastComune.comune!=='string'||typeof savedPrefs.lastComune.provincia!=='string'))
+ savedPrefs.lastComune=null;
+if(savedPrefs){
+ // Migrazione: eventuali vecchie preferenze con modalita' globale unica
+ // (mode) valgono solo per benzina/gasolio; GPL/metano restano servito,
+ // perche' il self li' e' quasi vuoto.
+ if(savedPrefs.modes)modes=validModes(savedPrefs.modes);
+ else if(savedPrefs.mode==='self'||savedPrefs.mode==='servito'){modes.benzina=savedPrefs.mode;modes.gasolio=savedPrefs.mode;}
+ if(FUELS.includes(savedPrefs.fuel))fuel=savedPrefs.fuel;
+}
+function savePrefs(){
+ savedPrefs={fuel,modes:{...modes},
+  lastComune:sel?{comune:sel.comune,provincia:sel.provincia}:(savedPrefs&&savedPrefs.lastComune)||null};
+ try{localStorage.setItem(PREFS_KEY,JSON.stringify(savedPrefs));}catch(e){}
+}
+function syncSegUI(){
+ document.querySelectorAll('#fuels button').forEach(x=>{
+  const on=x.dataset.f===fuel;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false');});
+ document.querySelectorAll('#modes button').forEach(x=>{
+  const on=x.dataset.m===modeFor(fuel);x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false');});
+ document.querySelectorAll('#sorts button').forEach(x=>{
+  const on=x.dataset.s===sortMode;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false');});
+}
 
 const CAR_PRESETS={
  piccola:{label:'utilitaria / piccola',litri:40,kg:12},
@@ -421,12 +716,13 @@ const CAR_MODELS=[
  ['Seat Leon TGI metano','media',[['benzina',11],['metano',17]],1],
 ];
 const FUEL_LABEL={benzina:'Benzina',gasolio:'Gasolio',gpl:'GPL',metano:'Metano'};
-let car={type:'media',model:'',fuels:[{fuel:'benzina',tank:'',usual:''}]};
+let car={type:'media',model:'',fuels:[{fuel:'benzina',tank:'',usual:'',consumo:''}]};
 try{const v2=JSON.parse(localStorage.getItem('benzina-personale-auto-v2')||'null');
- if(v2&&CAR_PRESETS[v2.type]&&Array.isArray(v2.fuels)&&v2.fuels.length)car=v2;
+ if(v2&&typeof v2==='object'&&!Array.isArray(v2))car=sanitizeCar(v2,CAR_PRESETS);
  else{const v1=JSON.parse(localStorage.getItem('benzina-personale-auto-v1')||'null');
-  if(v1&&CAR_PRESETS[v1.type])car={type:v1.type,model:'',fuels:[{fuel:'benzina',tank:v1.tank||'',usual:v1.usual||''}]};}
-}catch(e){}
+  if(v1&&typeof v1==='object'&&CAR_PRESETS[v1.type])
+   car=sanitizeCar({type:v1.type,model:'',fuels:[{fuel:'benzina',tank:v1.tank,usual:v1.usual}]},CAR_PRESETS);}
+}catch(e){car=sanitizeCar(null,CAR_PRESETS);}
 function unitFor(f){return f==='metano'?'kg':'litri';}
 function quantityUnit(){return unitFor(fuel);}
 function parseQty(v){if(v===''||v==null)return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:NaN;}
@@ -449,6 +745,8 @@ function validateCar(){
   if(cfg.tank!==''&&(Number.isNaN(tank)||tank<3||tank>150))errs.push(`Serbatoio ${lab}: capacita tra 3 e 150 ${unitFor(cfg.fuel)}.`);
   if(cfg.usual!==''&&(Number.isNaN(usual)||usual<1||usual>150))errs.push(`Quantita abituale ${lab}: tra 1 e 150 ${unitFor(cfg.fuel)}.`);
   if(tank!=null&&usual!=null&&usual>tank)errs.push(`Quantita abituale ${lab} superiore al serbatoio: controlla i valori.`);
+  if(cfg.consumo!==''&&cfg.consumo!=null&&validConsumption(cfg.fuel,cfg.consumo)==null)
+   errs.push(`Consumo ${lab}: tra 1 e ${cfg.fuel==='metano'?15:25} ${cfg.fuel==='metano'?'kg':'litri'}/100 km (default ${String(DEFAULT_CONSUMPTION[cfg.fuel]).replace('.',',')}).`);
  });
  const el=$('#car-err');el.textContent=errs.join(' ');el.style.display=errs.length?'block':'none';
  return errs.length===0;
@@ -464,6 +762,9 @@ function syncCarUI(){
    <input type="number" id="tank-${i}" data-i="${i}" data-k="tank" inputmode="decimal" min="3" max="150" step="0.5" placeholder="Es. ${cfg.fuel==='gpl'?32:45}" value="${esc(cfg.tank)}"></div>
    <div><label for="usual-${i}">${unitFor(cfg.fuel)==='kg'?'Kg':'Litri'} ${FUEL_LABEL[cfg.fuel]} che fai di solito (facoltativo)</label>
    <input type="number" id="usual-${i}" data-i="${i}" data-k="usual" inputmode="decimal" min="1" max="150" step="0.5" placeholder="Es. 30" value="${esc(cfg.usual)}"></div>
+   <div><label for="consumo-${i}">Consumo ${FUEL_LABEL[cfg.fuel]} (${unitFor(cfg.fuel)}/100 km, per “vale la deviazione?”)</label>
+   <input type="number" id="consumo-${i}" data-i="${i}" data-k="consumo" inputmode="decimal" min="1" max="${cfg.fuel==='metano'?15:25}" step="0.1" value="${esc(cfg.consumo!==''&&cfg.consumo!=null?cfg.consumo:String(DEFAULT_CONSUMPTION[cfg.fuel]))}">
+   <p class="note" style="margin:6px 0 0">Default dichiarato ${String(DEFAULT_CONSUMPTION[cfg.fuel]).replace('.',',')} ${unitFor(cfg.fuel)}/100 km: correggilo col tuo consumo reale se lo conosci.</p></div>
   </div>`).join('');
  document.querySelectorAll('#tank-fields input').forEach(inp=>inp.addEventListener('input',()=>{
   car.fuels[+inp.dataset.i][inp.dataset.k]=inp.value.trim();saveCar();validateCar();updateCarNote();render();}));
@@ -477,49 +778,278 @@ function updateWidgetModelNote(){
 }
 function updateCarNote(){
  const parts=car.fuels.map(cfg=>{const q=carQuantityFor(cfg.fuel);
-  return `${FUEL_LABEL[cfg.fuel]}: ${fmt(q.qty,0)} ${unitFor(cfg.fuel)}${q.basis==='usual'?' a rifornimento':q.basis==='tank'?' a pieno (serbatoio impostato)':' a pieno (stima tipologia)'}`;});
+  return `${FUEL_LABEL[cfg.fuel]}: ${fmt(q.qty,0)} ${unitFor(cfg.fuel)}${q.basis==='usual'?' a rifornimento':q.basis==='tank'?' a pieno (serbatoio impostato)':' a pieno (stima tipologia)'}, consumo ${fmt(consumptionFor(cfg.fuel,cfg),1)} ${unitFor(cfg.fuel)}/100 km`;});
  $('#car-note').textContent=(car.model?car.model+' · ':'')+'Calcolatore: '+parts.join(' · ')+'.';
 }
 function saveCar(){try{localStorage.setItem('benzina-personale-auto-v2',JSON.stringify(car));}catch(e){}}
 function setFuels(list){
  const old={};car.fuels.forEach(c=>old[c.fuel]=c);
- car.fuels=list.filter((f,i,a)=>f&&a.indexOf(f)===i).map(f=>old[f]||{fuel:f,tank:'',usual:''});
- if(!car.fuels.length)car.fuels=[{fuel:'benzina',tank:'',usual:''}];
+ car.fuels=list.filter((f,i,a)=>f&&a.indexOf(f)===i).map(f=>old[f]||{fuel:f,tank:'',usual:'',consumo:''});
+ if(!car.fuels.length)car.fuels=[{fuel:'benzina',tank:'',usual:'',consumo:''}];
 }
 function applyModel(m){
  car.model=m[0];car.type=m[1];
- car.fuels=m[2].map(([f,cap])=>({fuel:f,tank:String(cap),usual:(fuelCfg(f)||{}).usual||''}));
+ car.fuels=m[2].map(([f,cap])=>({fuel:f,tank:String(cap),usual:(fuelCfg(f)||{}).usual||'',consumo:(fuelCfg(f)||{}).consumo||''}));
  fuel=car.fuels[0].fuel;
- document.querySelectorAll('#fuels button').forEach(x=>x.classList.toggle('on',x.dataset.f===fuel));
- saveCar();syncCarUI();
+ syncSegUI();
+ saveCar();savePrefs();syncCarUI();
  $('#model-note').textContent=`${m[0]}: ${m[2].map(([f,c])=>FUEL_LABEL[f]+' '+String(c).replace('.',',')+' '+unitFor(f)).join(' + ')}${m[3]?' (stima: verifica sul libretto e correggi sotto)':' (scheda tecnica)'}. Puoi modificare ogni valore a mano.`;
  render();
 }
 function bindCar(){
  $('#car-type').addEventListener('change',e=>{car.type=e.target.value;saveCar();syncCarUI();render();});
  $('#fuel1').addEventListener('change',e=>{setFuels([e.target.value,car.fuels[1]?.fuel]);fuel=e.target.value;
-  document.querySelectorAll('#fuels button').forEach(x=>x.classList.toggle('on',x.dataset.f===fuel));saveCar();syncCarUI();render();});
+  syncSegUI();saveCar();savePrefs();syncCarUI();render();});
  $('#fuel2').addEventListener('change',e=>{setFuels([car.fuels[0].fuel,e.target.value||null]);saveCar();syncCarUI();render();});
  const mq=$('#car-model'),ms=$('#model-suggest');
+ bindSuggestKeys(mq,ms);
  mq.addEventListener('input',()=>{
   if(mq.value.trim()!==car.model)$('#widget-model-note').hidden=true;
-  const v=mq.value.trim().toLowerCase();
-  if(v.length<2){ms.style.display='none';return;}
-  const hits=CAR_MODELS.filter(m=>m[0].toLowerCase().includes(v)).slice(0,8);
-  ms.innerHTML=hits.map(m=>`<li data-n="${esc(m[0])}"><b>${esc(m[0])}</b> <small>${m[2].map(([f,c])=>FUEL_LABEL[f]+' '+String(c).replace('.',',')+' '+unitFor(f)).join(' + ')}${m[3]?' · stima':''}</small></li>`).join('');
-  ms.style.display=hits.length?'block':'none';
-  ms.querySelectorAll('li').forEach(li=>li.onclick=()=>{ms.style.display='none';
+  const v=normalizeText(mq.value);
+  if(v.length<2){showSuggest(mq,ms,'');return;}
+  const hits=CAR_MODELS.filter(m=>normalizeText(m[0]).includes(v)).slice(0,8);
+  showSuggest(mq,ms,hits.length
+   ?hits.map((m,i)=>`<li role="option" aria-selected="false" id="model-opt-${i}" data-n="${esc(m[0])}"><b>${esc(m[0])}</b> <small>${m[2].map(([f,c])=>FUEL_LABEL[f]+' '+String(c).replace('.',',')+' '+unitFor(f)).join(' + ')}${m[3]?' · stima':''}</small></li>`).join('')
+   :`<li aria-disabled="true">Nessun modello trovato per “${esc(mq.value.trim())}”: imposta a mano carburanti e litri qui sotto, funziona lo stesso.</li>`);
+  ms.querySelectorAll('li[data-n]').forEach(li=>li.onclick=()=>{showSuggest(mq,ms,'');
    const m=CAR_MODELS.find(x=>x[0]===li.dataset.n);if(m)applyModel(m);});
  });
- $('#car-reset').addEventListener('click',()=>{car={type:'media',model:'',fuels:[{fuel:'benzina',tank:'',usual:''}]};
+ $('#car-reset').addEventListener('click',()=>{car={type:'media',model:'',fuels:[{fuel:'benzina',tank:'',usual:'',consumo:''}]};
   try{localStorage.removeItem('benzina-personale-auto-v2');localStorage.removeItem('benzina-personale-auto-v1');}catch(e){}
-  fuel='benzina';document.querySelectorAll('#fuels button').forEach(x=>x.classList.toggle('on',x.dataset.f==='benzina'));
+  fuel='benzina';syncSegUI();savePrefs();
   syncCarUI();render();});
  syncCarUI();
 }
+// ---- Profili one-tap ----
+const BUILTIN_PROFILES={
+ andrea:{name:'Andrea',comune:'Carbonera',provincia:'TV',fuel:'benzina',
+  modes:{benzina:'self',gasolio:'self',gpl:'servito',metano:'servito'},
+  car:{type:'piccola',model:'Opel Corsa 1.4 GPL-Tech (2015-2019)',
+   fuels:[{fuel:'benzina',tank:'45',usual:'',consumo:''},{fuel:'gpl',tank:'31',usual:'',consumo:''}]}},
+ p208:{name:'208',comune:'Resana',provincia:'TV',fuel:'gasolio',
+  modes:{benzina:'self',gasolio:'self',gpl:'servito',metano:'servito'},
+  car:{type:'piccola',model:'Peugeot 208 1.5 BlueHDi diesel (2019+)',
+   fuels:[{fuel:'gasolio',tank:'41',usual:'',consumo:''}]}}
+};
+function loadCustomProfile(){
+ try{return sanitizeProfile(JSON.parse(localStorage.getItem(PROFILE_KEY)||'null'),CAR_PRESETS);}
+ catch(e){return null;}
+}
+function syncProfileUI(){
+ const custom=loadCustomProfile();
+ const chip=$('#profile-custom'),del=$('#profile-delete');
+ chip.hidden=!custom;del.hidden=!custom;
+ if(custom)chip.textContent=`${custom.name} · ${custom.comune}`;
+}
+function applyProfile(p,label){
+ const prof=sanitizeProfile(p,CAR_PRESETS);
+ if(!prof)return;
+ geoSeq++; // una scelta manuale vince su un GPS lento in arrivo
+ car=prof.car;modes=validModes(prof.modes);
+ fuel=prof.fuel||car.fuels[0].fuel;
+ saveCar();syncSegUI();syncCarUI();
+ $('#profile-note').textContent=`Profilo ${label||prof.name} applicato: ${prof.comune}${prof.provincia?' ('+prof.provincia+')':''}, ${car.model||car.fuels.map(c=>FUEL_LABEL[c.fuel]).join(' + ')}, ${car.fuels.map(c=>FUEL_LABEL[c.fuel]+' '+modeFor(c.fuel)).join(' + ')}.`;
+ const c=comuni.length?findComune(prof.comune,prof.provincia):null;
+ if(c)select(c);
+ else{pendingComune={comune:prof.comune,provincia:prof.provincia};savePrefs();render();}
+}
+function bindProfiles(){
+ $('#profile-andrea').addEventListener('click',()=>applyProfile(BUILTIN_PROFILES.andrea,'Andrea'));
+ $('#profile-208').addEventListener('click',()=>applyProfile(BUILTIN_PROFILES.p208,'208 diesel'));
+ $('#profile-custom').addEventListener('click',()=>{const p=loadCustomProfile();if(p)applyProfile(p,p.name);});
+ $('#profile-save').addEventListener('click',()=>{
+  if(!sel){$('#profile-note').textContent='Prima cerca o scegli un comune, poi salva il profilo.';return;}
+  const existing=loadCustomProfile();
+  const name=(window.prompt('Nome del tuo profilo:',existing?existing.name:'Mio profilo')||'').trim();
+  if(!name)return;
+  if(existing&&!window.confirm(`Esiste gia' il profilo "${existing.name}". Lo sostituisco con la configurazione attuale (${sel.comune})?`))return;
+  const prof=sanitizeProfile({name,comune:sel.comune,provincia:sel.provincia,fuel,modes:{...modes},
+   car:JSON.parse(JSON.stringify(car))},CAR_PRESETS);
+  try{localStorage.setItem(PROFILE_KEY,JSON.stringify(prof));}catch(e){}
+  syncProfileUI();
+  $('#profile-note').textContent=`Profilo "${prof.name}" salvato su questo dispositivo: ${prof.comune}, ${car.model||car.fuels.map(c=>FUEL_LABEL[c.fuel]).join(' + ')}. Un tocco sul chip per riapplicarlo.`;
+ });
+ $('#profile-delete').addEventListener('click',()=>{
+  const existing=loadCustomProfile();if(!existing)return;
+  if(!window.confirm(`Elimino il profilo "${existing.name}" da questo dispositivo?`))return;
+  try{localStorage.removeItem(PROFILE_KEY);}catch(e){}
+  syncProfileUI();
+  $('#profile-note').textContent='Profilo personalizzato eliminato. Auto e comune attuali restano come sono.';
+ });
+ syncProfileUI();
+}
+// ---- Condividi / autoconfigurazione amici ----
+function currentShareConfig(){
+ return{nome:($('#share-name').value||'').trim().slice(0,40),
+  comune:sel?sel.comune:'',provincia:sel?sel.provincia:'',
+  carburante:fuel,modes:{...modes},modello:car.model||'',tipo:car.type,
+  fuels:car.fuels.map(c=>({fuel:c.fuel,tank:c.tank||'',usual:c.usual||'',
+   consumo:String(consumptionFor(c.fuel,c))}))};
+}
+function buildShareLink(){
+ const cfg=currentShareConfig();
+ const base=window.location.origin+window.location.pathname;
+ return{cfg,link:base+'?'+buildShareParams(cfg).toString()};
+}
+async function copyText(text){
+ try{await navigator.clipboard.writeText(text);return true;}catch(e){}
+ const ta=document.createElement('textarea');
+ ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+ document.body.appendChild(ta);ta.select();
+ let ok=false;try{ok=document.execCommand('copy');}catch(e){}
+ ta.remove();return ok;
+}
+function shareStatus(msg){$('#share-status').textContent=msg;}
+async function fetchWidgetScript(){
+ const ctrl=('AbortController' in window)?new AbortController():null;
+ const timer=ctrl?setTimeout(()=>ctrl.abort(),12000):null;
+ try{
+  const r=await fetch(WIDGET_URL,ctrl?{signal:ctrl.signal}:undefined);
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return await r.text();
+ }finally{if(timer)clearTimeout(timer);}
+}
+function showWidgetFallback(cfg,why){
+ $('#widget-fallback').hidden=false;
+ $('#widget-config').value=widgetConfigBlock(cfg);
+ shareStatus(why+' Ti ho preparato sotto il blocco configurazione: copialo e sostituisci le stesse righe in testa allo script widget generico, poi incolla tutto in Scriptable.');
+}
+async function personalizedWidget(cfg){
+ const source=await fetchWidgetScript();
+ const out=personalizeWidgetScript(source,cfg);
+ if(out.missing.length)throw new Error('costanti non trovate: '+out.missing.join(', '));
+ return out.script;
+}
+function bindShare(){
+ $('#share-generate').addEventListener('click',()=>{
+  if(!sel){shareStatus('Prima cerca o scegli un comune: il link usa il comune selezionato ora.');return;}
+  const{cfg,link}=buildShareLink();
+  $('#share-link').value=link;
+  shareStatus(`Link pronto per ${cfg.nome||'il tuo amico'}: ${cfg.comune} (${cfg.provincia}), ${cfg.modello||cfg.fuels.map(c=>FUEL_LABEL[c.fuel]).join(' + ')}. Mandaglielo: aprendolo la configurazione si applica e si salva sul suo telefono, poi puo' aggiungerlo a Home.`);
+ });
+ $('#share-copy').addEventListener('click',async()=>{
+  if(!sel){shareStatus('Prima cerca o scegli un comune.');return;}
+  const{link}=buildShareLink();$('#share-link').value=link;
+  shareStatus(await copyText(link)?'Link copiato: incollalo dove vuoi (WhatsApp, messaggi…).':'Copia non riuscita: seleziona il link nel campo e copialo a mano.');
+ });
+ $('#share-native').addEventListener('click',async()=>{
+  if(!sel){shareStatus('Prima cerca o scegli un comune.');return;}
+  const{cfg,link}=buildShareLink();$('#share-link').value=link;
+  const text=`Prezzi carburante per ${cfg.comune}, gia' configurati per la tua auto: apri il link e salvalo in Home.`;
+  if(navigator.share){
+   try{await navigator.share({title:'Benzina personale',text,url:link});shareStatus('Condivisione aperta.');}
+   catch(e){if(e&&e.name!=='AbortError')shareStatus(await copyText(link)?'Condivisione non riuscita: link copiato al suo posto.':'Condivisione non riuscita.');}
+  }else shareStatus(await copyText(link)?'Questo browser non ha la condivisione nativa: link copiato.':'Copia il link dal campo qui sopra.');
+ });
+ $('#widget-download').addEventListener('click',async ev=>{
+  if(!sel){shareStatus('Prima cerca o scegli un comune: il widget usa il comune selezionato ora.');return;}
+  const cfg=currentShareConfig(),btn=ev.currentTarget;
+  btn.disabled=true;shareStatus('Scarico lo script widget generico dal repo pubblico e lo personalizzo sul tuo telefono…');
+  try{
+   const script=await personalizedWidget(cfg);
+   const slug=normalizeText(cfg.nome||cfg.comune).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'personale';
+   const blob=new Blob([script],{type:'text/javascript'});
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(blob);a.download=`benzina-widget-${slug}.js`;
+   document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+   $('#widget-fallback').hidden=true;
+   shareStatus(`Script personalizzato scaricato (HOME ${cfg.comune}, ${cfg.modello||cfg.fuels.map(c=>FUEL_LABEL[c.fuel]).join(' + ')}).${WIDGET_PROVINCES.includes(cfg.provincia)?'':' Attenzione: '+cfg.provincia+' e fuori dalle province coperte dal widget leggero (TV, VE, PD, VI, BL, PN, UD).'} In Scriptable: nuovo script, incolla o importa il file, eseguilo una volta, poi aggiungi il widget in Home.`);
+  }catch(e){showWidgetFallback(cfg,'Non sono riuscito a scaricare/personalizzare lo script generico ('+(e&&e.message||e)+').');}
+  btn.disabled=false;
+ });
+ $('#widget-copy').addEventListener('click',async ev=>{
+  if(!sel){shareStatus('Prima cerca o scegli un comune.');return;}
+  const cfg=currentShareConfig(),btn=ev.currentTarget;
+  btn.disabled=true;shareStatus('Preparo lo script widget personalizzato…');
+  try{
+   const script=await personalizedWidget(cfg);
+   $('#widget-fallback').hidden=true;
+   shareStatus(await copyText(script)
+    ?'Script widget personalizzato copiato: incollalo in un nuovo script Scriptable, eseguilo una volta, poi aggiungi il widget in Home.'
+    :'Copia non riuscita (script lungo): usa “Scarica script widget personalizzato”.');
+  }catch(e){showWidgetFallback(cfg,'Non sono riuscito a scaricare/personalizzare lo script generico ('+(e&&e.message||e)+').');}
+  btn.disabled=false;
+ });
+ $('#widget-config-copy').addEventListener('click',async()=>{
+  shareStatus(await copyText($('#widget-config').value)?'Blocco configurazione copiato.':'Copia non riuscita: seleziona il testo e copialo a mano.');
+ });
+}
+// Suggerimenti usabili da tastiera: frecce, Invio, Esc, aria-expanded.
+function bindSuggestKeys(input,list){
+ input.addEventListener('keydown',e=>{
+  const items=[...list.querySelectorAll('li:not([aria-disabled="true"])')];
+  if(e.key==='Escape'){list.style.display='none';input.setAttribute('aria-expanded','false');return;}
+  if(!items.length||list.style.display==='none')return;
+  let idx=items.findIndex(li=>li.classList.contains('sel'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault();
+   idx=e.key==='ArrowDown'?Math.min(items.length-1,idx+1):Math.max(0,idx-1);
+   items.forEach((li,i)=>{li.classList.toggle('sel',i===idx);li.setAttribute('aria-selected',i===idx?'true':'false');});
+   if(items[idx].id)input.setAttribute('aria-activedescendant',items[idx].id);
+  }else if(e.key==='Enter'&&idx>=0){e.preventDefault();items[idx].click();}
+ });
+ input.addEventListener('blur',()=>setTimeout(()=>{
+  list.style.display='none';input.setAttribute('aria-expanded','false');},180));
+}
+function showSuggest(input,list,html){
+ list.innerHTML=html;
+ list.style.display=html?'block':'none';
+ input.setAttribute('aria-expanded',html?'true':'false');
+ input.removeAttribute('aria-activedescendant');
+}
 const fmt=(n,d=3)=>n==null?'—':n.toFixed(d).replace('.',',');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const key=()=>fuel+'_'+mode;
+const keyFor=f=>f+'_'+modeFor(f);
+const key=()=>keyFor(fuel);
+function staleDays(dataEstrazione,now){
+ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dataEstrazione||'').trim());
+ if(!m)return null;
+ const then=new Date(+m[1],+m[2]-1,+m[3]);
+ const today=now?new Date(now):new Date();
+ const start=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+ if(Number.isNaN(then.getTime()))return null;
+ return Math.round((start-then)/86400000);
+}
+function formatDateIt(iso){
+ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||'').trim());
+ return m?`${m[3]}/${m[2]}/${m[1]}`:String(iso||'');
+}
+function showStaleBanner(){
+ const el=$('#stale-banner');if(!el||!meta)return;
+ const days=staleDays(meta.data_estrazione);
+ if(days==null||days<=1){el.hidden=true;el.textContent='';return;}
+ el.hidden=false;
+ el.textContent=`⚠ Dati non aggiornati: prezzi in vigore alle 8:00 del ${formatDateIt(meta.data_estrazione)} (${days} giorni fa). L'aggiornamento giornaliero potrebbe non essere ancora arrivato: controlla sempre il prezzo esposto al distributore.`;
+}
+function mapsUrl(st){
+ const lat=Number(st&&st.lat),lon=Number(st&&st.lon);
+ if(Number.isFinite(lat)&&Number.isFinite(lon)&&lat!==0&&lon!==0)
+  return `https://maps.apple.com/?q=${lat},${lon}`;
+ const q=[st&&st.bandiera,st&&st.nome,st&&st.indirizzo,st&&st.comune,st&&st.provincia]
+  .filter(Boolean).join(' ').trim();
+ return `https://maps.apple.com/?q=${encodeURIComponent(q||'distributore carburante')}`;
+}
+function mapsLink(st){
+ return `<a class="map-link" href="${esc(mapsUrl(st))}" target="_blank" rel="noopener">Apri in Mappe ↗</a>`;
+}
+function neighboringProvinces(c,radiusKm){
+ const set=new Set([c.provincia]);
+ for(const x of comuni){
+  const d=distKm(c.lat,c.lon,x.lat,x.lon);
+  if(d!=null&&d<=(radiusKm||30))set.add(x.provincia);
+ }
+ return [...set];
+}
+function findComune(nome,provincia){
+ if(!nome)return null;
+ const n=normalizeText(nome),pr=provincia?String(provincia).trim().toUpperCase():'';
+ return comuni.find(c=>normalizeText(c.comune)===n&&(!pr||c.provincia===pr))
+  ||comuni.find(c=>normalizeText(c.comune)===n)||null;
+}
+function urlParams(){
+ try{return new URLSearchParams(window.location.search);}catch(e){return new URLSearchParams();}
+}
 function distKm(a,b,c,d){if([a,b,c,d].some(v=>v==null))return null;const R=6371,t=x=>x*Math.PI/180;
  const h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 function showOffline(){
@@ -527,54 +1057,129 @@ function showOffline(){
  n.textContent=`Sei offline o la rete non risponde: stai vedendo l'ultima copia salvata dei dati, prezzi in vigore alle ore 8:00 del ${meta.data_estrazione}. Appena torni online, ricarica per i prezzi freschi.`;
 }
 async function load(){
+ const errEl=$('#err');errEl.style.display='none';errEl.innerHTML='';
  try{
   const fetched=await Promise.all(['meta.json','comuni.json','stats.json'].map(p=>fetchJSON(p)));
+  if(!fetched[0]||typeof fetched[0]!=='object'||!Array.isArray(fetched[1])||!fetched[1].length
+     ||!fetched[2]||typeof fetched[2]!=='object')throw new Error('dati in formato inatteso');
   [meta,comuni,stats]=fetched;
- }catch(e){const el=$('#err');el.style.display='block';
-  el.innerHTML='Impossibile leggere i dati locali. Apri il prototipo con un server locale: <code>cd site &amp;&amp; python3 -m http.server 8000</code>, poi vai su <code>http://localhost:8000</code>.';return;}
+  comuni=comuni.filter(c=>c&&typeof c.comune==='string'&&typeof c.provincia==='string');
+ }catch(e){
+  errEl.style.display='block';
+  errEl.innerHTML='<p style="margin:0 0 12px">Non riesco a caricare i dati dei prezzi: la rete potrebbe essere lenta o assente.</p><button class="btn" type="button" id="retry-load">Riprova</button>';
+  const btn=$('#retry-load');if(btn)btn.addEventListener('click',()=>load());
+  return;
+ }
  $('#refdate').textContent=`Dati MIMIT · prezzi 8:00 del ${meta.data_estrazione}`;
  $('#trust-date').textContent=`Prezzi in vigore alle 8:00 del ${meta.data_estrazione} · ${meta.impianti_con_prezzi.toLocaleString('it-IT')} distributori`;
  if(dataFromCache||!navigator.onLine)showOffline();
+ showStaleBanner();
+ // Parametri URL: tap widget (?comune=Resana&carburante=gasolio) oppure
+ // link personale generato da "Condividi con un amico" (modello,
+ // carburanti, litri, consumi, modalita' per carburante, nome).
+ const params=urlParams();
+ const shared=parseShareParams(params);
+ if(shared.carburante)fuel=shared.carburante;
+ if(shared.modes)modes=validModes(shared.modes);
+ if(shared.modalita)modes[fuel]=shared.modalita;
+ if(shared.hasConfig){
+  const known=shared.modello?CAR_MODELS.find(m=>normalizeText(m[0])===normalizeText(shared.modello)):null;
+  if(shared.fuels.length){
+   car=sanitizeCar({type:CAR_PRESETS[shared.tipo]?shared.tipo:(known?known[1]:car.type),
+    model:known?known[0]:shared.modello,fuels:shared.fuels},CAR_PRESETS);
+  }else if(known){
+   car=sanitizeCar({type:known[1],model:known[0],
+    fuels:known[2].map(([f,cap])=>({fuel:f,tank:String(cap),usual:'',consumo:''}))},CAR_PRESETS);
+  }
+  if(!shared.carburante)fuel=car.fuels[0].fuel;
+  saveCar();savePrefs();syncCarUI();
+  if(shared.nome)$('#share-name').value=shared.nome;
+  const note=$('#link-note');note.hidden=false;
+  note.textContent=`Configurazione da link applicata${shared.nome?' per '+shared.nome:''} e salvata su questo dispositivo: ${shared.comune||'comune da scegliere'}, ${car.model||car.fuels.map(c=>FUEL_LABEL[c.fuel]).join(' + ')}, ${car.fuels.map(c=>FUEL_LABEL[c.fuel]+' '+modeFor(c.fuel)).join(' + ')}. Puoi correggere tutto in "La tua auto"; per averla come app: Condividi → "Aggiungi a Home".`;
+ }
+ syncSegUI();
  renderNational();
- const home=comuni.find(c=>c.comune==='Carbonera'&&c.provincia==='TV')||comuni.find(c=>c.comune==='Treviso'&&c.provincia==='TV');
- if(home)select(home);
+ const fromUrl=findComune(shared.comune||params.get('comune'),shared.provincia||params.get('provincia'));
+ const fromPending=pendingComune?findComune(pendingComune.comune,pendingComune.provincia):null;
+ const last=savedPrefs&&savedPrefs.lastComune;
+ const fromLast=last?findComune(last.comune,last.provincia):null;
+ const home=fromUrl||fromPending||fromLast
+  ||comuni.find(c=>c.comune==='Carbonera'&&c.provincia==='TV')
+  ||comuni.find(c=>c.comune==='Treviso'&&c.provincia==='TV');
+ if(home)await select(home);
 }
 function renderNational(){
+ if(!stats||!stats.nazionale)return;
  const labels={benzina:'Benzina',gasolio:'Gasolio',gpl:'GPL',metano:'Metano'};
- $('#national').innerHTML=Object.keys(labels).map(f=>{const s=stats.nazionale[f+'_'+mode];
+ $('#national').innerHTML=Object.keys(labels).map(f=>{const s=stats.nazionale[keyFor(f)];
   const unit=f==='metano'?'€/kg':'€/l';
-  return `<div class="stat"><span>${labels[f]} ${mode} · media Italia</span><b>${s?fmt(s.media)+' '+unit:'—'}</b><span>${s?`min ${fmt(s.min)} · max ${fmt(s.max)} · ${s.n.toLocaleString('it-IT')} prezzi`:''}</span></div>`;}).join('');
- $('#national-note').textContent='Medie calcolate sui prezzi standard tenuti dalla pipeline: speciali di bandiera, prezzi vecchi e prezzi anomali (oltre il 20% sotto la mediana provinciale per benzina/gasolio) esclusi.';
+  return `<div class="stat"><span>${labels[f]} ${modeFor(f)} · media Italia</span><b>${s?fmt(s.media)+' '+unit:'—'}</b><span>${s?`min ${fmt(s.min)} · max ${fmt(s.max)} · ${s.n.toLocaleString('it-IT')} prezzi`:''}</span></div>`;}).join('');
+ $('#national-note').textContent='Ogni carburante usa la sua modalità (benzina/gasolio self e GPL/metano servito di default). Medie calcolate sui prezzi standard tenuti dalla pipeline: speciali di bandiera, prezzi vecchi e prezzi anomali (oltre il 20% sotto la mediana provinciale per benzina/gasolio) esclusi.';
 }
 const q=$('#q'),sug=$('#suggest');
+bindSuggestKeys(q,sug);
 q.addEventListener('input',()=>{
- const v=q.value.trim().toLowerCase();
- if(v.length<2){sug.style.display='none';return;}
- const hits=comuni.filter(c=>c.comune.toLowerCase().startsWith(v))
-   .concat(comuni.filter(c=>!c.comune.toLowerCase().startsWith(v)&&c.comune.toLowerCase().includes(v))).slice(0,8);
- sug.innerHTML=hits.map(c=>`<li data-i="${comuni.indexOf(c)}"><b>${esc(c.comune)}</b> <small>(${esc(c.provincia)}) · ${esc(c.regione)} · ${c.impianti} distributori</small></li>`).join('');
- sug.style.display=hits.length?'block':'none';
- sug.querySelectorAll('li').forEach(li=>li.onclick=()=>{sug.style.display='none';select(comuni[+li.dataset.i]);});
+ geoSeq++; // digitare una ricerca manuale invalida un GPS lento in arrivo
+ const v=normalizeText(q.value);
+ if(v.length<2){showSuggest(q,sug,'');return;}
+ const hits=comuni.filter(c=>normalizeText(c.comune).startsWith(v))
+   .concat(comuni.filter(c=>!normalizeText(c.comune).startsWith(v)&&normalizeText(c.comune).includes(v))).slice(0,8);
+ showSuggest(q,sug,hits.length
+  ?hits.map((c,i)=>`<li role="option" aria-selected="false" id="comune-opt-${i}" data-i="${comuni.indexOf(c)}"><b>${esc(c.comune)}</b> <small>(${esc(c.provincia)}) · ${esc(c.regione)} · ${c.impianti} distributori</small></li>`).join('')
+  :`<li aria-disabled="true">Nessun comune con distributori trovato per “${esc(q.value.trim())}”. L'elenco contiene solo i comuni che hanno impianti nei dati MIMIT: se il tuo paese non c'è, cerca un comune vicino più grande e guarda i distributori entro 15 km.</li>`);
+ sug.querySelectorAll('li[data-i]').forEach(li=>li.onclick=()=>{showSuggest(q,sug,'');select(comuni[+li.dataset.i]);});
 });
 async function ensureProvinces(list){
- const missing=[...new Set(list)].filter(pr=>!provCache[pr]);
- await Promise.all(missing.map(async pr=>{provCache[pr]=await fetchJSON(`province/${pr}.json`);}));
+ const wanted=[...new Set(list)];
+ const missing=wanted.filter(pr=>!provCache[pr]);
+ const failed=[];
+ await Promise.all(missing.map(async pr=>{
+  try{provCache[pr]=await fetchJSON(`province/${encodeURIComponent(pr)}.json`);}
+  catch(e){failed.push(pr);}
+ }));
  if(missing.length&&dataFromCache&&meta)showOffline();
+ return{loaded:wanted.filter(pr=>provCache[pr]),failed};
 }
 async function select(c,opts={}){
+ const token=++selectSeq;
+ if(!opts.keepPosition)geoSeq++;
  sel=c;
  if(!opts.keepPosition){userPos=null;positionProvinces=[];
-  $('#geo-status').textContent='Riferimento: comune cercato. Tocca "Usa la mia posizione" per i distributori entro 15 km da te.';}
+  $('#geo-status').textContent='Riferimento: comune cercato (inclusi distributori entro 15 km anche nelle province confinanti). Tocca "Usa la mia posizione" per i distributori entro 15 km da te.';}
  q.value=`${c.comune} (${c.provincia})`;
- await ensureProvinces(opts.provinces||[c.provincia]);
+ // Ricerca per comune: carica anche le province dei comuni entro ~30 km,
+ // cosi' un distributore entro 15 km oltre il confine provinciale entra
+ // nei candidati (come gia' faceva il ramo GPS).
+ try{
+  const wanted=opts.provinces||neighboringProvinces(c,30);
+  const res=await ensureProvinces(wanted);
+  if(token!==selectSeq)return false; // una scelta piu' recente ha vinto
+  loadedProvinces=res.loaded;failedProvinces=res.failed;
+ }catch(e){
+  if(token!==selectSeq)return false;
+  loadedProvinces=Object.keys(provCache);failedProvinces=[c.provincia];
+ }
+ if(!provCache[c.provincia]){
+  const el=$('#err');el.style.display='block';
+  el.innerHTML=`<p style="margin:0 0 12px">Non riesco a caricare i distributori di ${esc(c.comune)} (${esc(c.provincia)}): rete lenta o assente, i risultati precedenti non sono stati aggiornati.</p><button class="btn" type="button" id="retry-select">Riprova</button>`;
+  const btn=$('#retry-select');if(btn)btn.addEventListener('click',()=>{el.style.display='none';select(c,opts);});
+  return false;
+ }
+ $('#err').style.display='none';
+ savePrefs();
  render();
+ return true;
 }
 function useMyPosition(){
- const status=$('#geo-status');
+ const status=$('#geo-status'),btn=$('#geo-btn');
  if(!('geolocation' in navigator)){
   status.textContent='Posizione non disponibile in questo browser: resto sul comune scelto.';return;}
+ const token=++geoSeq;
+ btn.disabled=true;
  status.textContent='Chiedo la posizione al browser…';
  navigator.geolocation.getCurrentPosition(async pos=>{
+  btn.disabled=false;
+  if(token!==geoSeq)return; // ricerca manuale/profilo nel frattempo: vince quella
   const lat=pos.coords.latitude,lon=pos.coords.longitude;
   if(!Number.isFinite(lat)||!Number.isFinite(lon)){
    status.textContent='Posizione non valida: resto sul comune scelto.';return;}
@@ -586,35 +1191,58 @@ function useMyPosition(){
   userPos={lat,lon};
   positionProvinces=[...new Set(ranked.filter(x=>x.d<=30).map(x=>x.c.provincia).concat(nearest.c.provincia))];
   try{
-   await select(nearest.c,{keepPosition:true,provinces:positionProvinces});
-   status.innerHTML=`<b>Posizione attiva</b> vicino a ${esc(nearest.c.comune)} (${esc(nearest.c.provincia)}): risultati entro 15 km da te. Coordinate usate solo in questa pagina, nessun invio a server.`;
+   const ok=await select(nearest.c,{keepPosition:true,provinces:positionProvinces});
+   if(ok)status.innerHTML=`<b>Posizione attiva</b> vicino a ${esc(nearest.c.comune)} (${esc(nearest.c.provincia)}): risultati entro 15 km da te. Coordinate usate solo in questa pagina, nessun invio a server.`;
+   else{userPos=null;positionProvinces=[];status.textContent='Dati della zona non raggiungibili: resto sul comune scelto.';}
   }catch(e){
    userPos=null;positionProvinces=[];
    status.textContent='Dati della zona non raggiungibili: resto sul comune scelto.';
    render();
   }
  },err=>{
+  btn.disabled=false;
+  if(token!==geoSeq)return;
   status.textContent=err&&err.code===1
    ?'Permesso posizione negato: resto sul comune scelto. Puoi riattivarlo nelle impostazioni del browser.'
    :'Posizione non disponibile: resto sul comune scelto.';
  },{timeout:10000,maximumAge:300000,enableHighAccuracy:false});
 }
 $('#geo-btn').addEventListener('click',useMyPosition);
+document.querySelectorAll('.chip[data-comune]').forEach(ch=>ch.addEventListener('click',()=>{
+ const c=findComune(ch.dataset.comune,ch.dataset.provincia);
+ if(c)select(c);
+}));
+function ageBadge(dt){
+ const days=staleDays(dt);
+ return days!=null&&days>3?`<span class="age-badge">prezzo di ${days} gg fa</span>`:'';
+}
+function verdictBadge(s){
+ if(!s||s.verdict==='nd')return'';
+ if(s.verdict==='vicina')return'<span class="verdict ok">È il più vicino: nessuna deviazione</span>';
+ if(s.verdict==='conviene')return`<span class="verdict ok">Conviene anche con la deviazione: −${fmt(Math.abs(s.diffVsNearest),2)} € vs il più vicino</span>`;
+ if(s.verdict==='non-conviene')return`<span class="verdict no">Non conviene: +${fmt(s.diffVsNearest,2)} € vs il più vicino, deviazione inclusa</span>`;
+ return'<span class="verdict mid">Indifferente vs il più vicino (entro 5 centesimi)</span>';
+}
 function render(){
  renderNational();
- if(!sel)return;
+ if(!sel||!stats)return;
 
- const all=userPos?positionProvinces.flatMap(pr=>provCache[pr]||[]):(provCache[sel.provincia]||[]);
+ const poolProvinces=loadedProvinces.length?loadedProvinces:[sel.provincia];
+ const all=poolProvinces.flatMap(pr=>provCache[pr]||[]);
  const refLat=userPos?userPos.lat:sel.lat,refLon=userPos?userPos.lon:sel.lon;
  function candidatesFor(f){
-  const k=f+'_'+mode;
-  const wp=all.filter(s=>s.prezzi[k]).map(s=>({...s,prezzo:s.prezzi[k].prezzo,dist:distKm(refLat,refLon,s.lat,s.lon)}));
-  return userPos?wp.filter(s=>s.dist!=null&&s.dist<=15):wp.filter(s=>s.comune===sel.comune||(s.dist!=null&&s.dist<=15));
+  const k=keyFor(f);
+  const wp=all.filter(s=>s.prezzi&&s.prezzi[k]).map(s=>({...s,prezzo:s.prezzi[k].prezzo,dt:s.prezzi[k].dt,dist:distKm(refLat,refLon,s.lat,s.lon)}));
+  return userPos?wp.filter(s=>s.dist!=null&&s.dist<=15):wp.filter(s=>(s.comune===sel.comune&&s.provincia===sel.provincia)||(s.dist!=null&&s.dist<=15));
  }
- const candidates=candidatesFor(fuel);
- const byPrice=[...candidates].sort((a,b)=>a.prezzo-b.prezzo);
+ const cq0=carQuantity();
+ const dev=deviationCalc(candidatesFor(fuel),cq0.qty,consumptionFor(fuel,fuelCfg(fuel)));
+ const candidates=dev.stations;
+ const byPrice=[...candidates].sort((a,b)=>a.prezzo-b.prezzo||a.total-b.total);
  const list=(sortMode==='distanza'
    ?[...candidates].sort((a,b)=>(a.dist??1e9)-(b.dist??1e9)||a.prezzo-b.prezzo)
+   :sortMode==='totale'
+   ?[...candidates].sort((a,b)=>a.total-b.total||a.prezzo-b.prezzo)
    :byPrice).slice(0,20);
  const best=byPrice[0]||null;
  const provStats=(stats.province[sel.provincia]||{})[key()];
@@ -624,38 +1252,51 @@ function render(){
  $('#summary').hidden=false;$('#results-card').hidden=false;
  const bifuel=car.fuels.length>1;
  $('#summary-title').textContent=(userPos?`Vicino a te · ${sel.comune} (${sel.provincia})`:`${sel.comune} (${sel.provincia})`)
-   +(bifuel?` · bi-fuel ${car.fuels.map(c=>FUEL_LABEL[c.fuel]).join(' + ')} ${mode}`:` · ${fuel} ${mode}`);
- $('#summary-sub').textContent=userPos
+   +(bifuel?` · bi-fuel ${car.fuels.map(c=>FUEL_LABEL[c.fuel]+' '+modeFor(c.fuel)).join(' + ')}`:` · ${FUEL_LABEL[fuel]} ${modeFor(fuel)}`);
+ const failedNote=failedProvinces.length
+   ?` Nota: non sono riuscito a caricare ${failedProvinces.join(', ')}: i risultati potrebbero mancare qualche distributore di quelle province.`
+   :'';
+ $('#summary-sub').textContent=(userPos
    ?'Il prezzo migliore entro 15 km dalla tua posizione attuale, confrontato con le medie ufficiali. Coordinate usate solo in questa pagina.'
-   :'Il prezzo migliore trovato nel comune e entro 15 km, confrontato con le medie ufficiali.';
- $('#distance-note').textContent=userPos
-   ?'Distanza dalla tua posizione attuale, calcolata in questa pagina senza inviare coordinate a server. Il confronto è con la media provinciale dello stesso carburante e modalità. Controlla sempre il prezzo esposto al distributore prima di fare rifornimento.'
-   :'Distanza dal centro del comune cercato, quando le coordinate sono disponibili. Il confronto è con la media provinciale dello stesso carburante e modalità. Controlla sempre il prezzo esposto al distributore prima di fare rifornimento.';
+   :'Il prezzo migliore trovato nel comune e entro 15 km dal centro, anche nelle province confinanti, confrontato con le medie ufficiali.')+failedNote;
+ $('#distance-note').textContent=(userPos
+   ?`Distanza dalla tua posizione attuale, calcolata in questa pagina senza inviare coordinate a server. Il confronto è con la media della provincia di ${sel.comune} (${sel.provincia}), stesso carburante e modalità.`
+   :`Distanza dal centro del comune cercato, quando le coordinate sono disponibili; sono inclusi i distributori entro 15 km anche nelle province confinanti. Il confronto è con la media della provincia del comune cercato (${sel.provincia}), stesso carburante e modalità.`)
+   +' Controlla sempre il prezzo esposto al distributore prima di fare rifornimento.'+failedNote;
  function fuelBlock(cfg){
-  const f=cfg.fuel,k=f+'_'+mode,u=f==='metano'?'€/kg':'€/l';
-  const cand=candidatesFor(f).sort((a,b)=>a.prezzo-b.prezzo);
+  const f=cfg.fuel,k=keyFor(f),u=f==='metano'?'€/kg':'€/l';
+  const q=carQuantityFor(f);
+  const cons=consumptionFor(f,fuelCfg(f));
+  const d=deviationCalc(candidatesFor(f),q.qty,cons);
+  const cand=[...d.stations].sort((a,b)=>a.prezzo-b.prezzo||a.total-b.total);
   const b=cand[0]||null;
   const ps=(stats.province[sel.provincia]||{})[k];
-  const q=carQuantityFor(f);
   const save=b&&ps?(ps.media-b.prezzo)*q.qty:null;
   const basis=q.basis==='usual'?`su ${fmt(q.qty,0)} ${unitFor(f)} di rifornimento`
     :`su un pieno da ${fmt(q.qty,0)} ${unitFor(f)}${q.basis==='preset'?` (stima ${q.preset.label})`:''}`;
+  const alt=d.bestTotal&&b&&d.bestTotal!==b&&(b.verdict==='non-conviene'||b.verdict==='indifferente')
+    ?`<div class="total-line">Più conveniente in totale: ${esc(d.bestTotal.bandiera||'Distributore')} · ${esc(d.bestTotal.comune)} a ${fmt(d.bestTotal.prezzo)} ${u}${d.bestTotal.dist!=null?`, ${fmt(d.bestTotal.dist,1)} km`:''} — costo totale stimato ${fmt(d.bestTotal.total,2)} € contro ${fmt(b.total,2)} € del più economico al litro.</div>`:'';
   return `<div class="bento">
-    <div class="k">Più economico ${FUEL_LABEL[f]} vicino a ${esc(sel.comune)}</div>
-    <div class="big-price">${b?fmt(b.prezzo):'—'}<small> ${u}</small></div>
-    <div class="who">${b?`${esc(b.bandiera||'Distributore')} · ${esc(b.comune)}${b.dist!=null?` · ${fmt(b.dist,1)} km ${userPos?'da te':'dal centro'}`:''}`:userPos?`Nessun distributore ${FUEL_LABEL[f]} ${mode} entro 15 km da te`:`Nessun distributore ${FUEL_LABEL[f]} ${mode} nel comune e entro 15 km`}</div>
-    ${save!=null&&save>0?`<span class="badge-save">Risparmi ${fmt(save,2)} € ${basis}</span>`:''}
-    <div class="det" style="margin-top:10px">${ps?`Media provincia ${esc(sel.provincia)}: ${fmt(ps.media)} ${u}`:''}</div>
+    <div class="k">Più economico ${FUEL_LABEL[f]} ${modeFor(f)} vicino a ${esc(sel.comune)}</div>
+    <div class="big-price">${b?fmt(b.prezzo):'—'}<small> ${u}</small>${b?ageBadge(b.dt):''}</div>
+    <div class="who">${b?`${esc(b.bandiera||'Distributore')} · ${esc(b.comune)}${b.provincia?` (${esc(b.provincia)})`:''}${b.dist!=null?` · ${fmt(b.dist,1)} km ${userPos?'da te':'dal centro'}`:''}`:userPos?`Nessun distributore ${FUEL_LABEL[f]} ${modeFor(f)} entro 15 km da te`:`Nessun distributore ${FUEL_LABEL[f]} ${modeFor(f)} nel comune e entro 15 km`}</div>
+    ${b&&b.indirizzo?`<div class="det" style="margin-top:6px">${esc(b.indirizzo)}</div>`:''}
+    ${b?verdictBadge(b):''}
+    ${b?`<div class="total-line">Costo totale stimato ${basis}: ${fmt(b.total,2)} €${b.extraKm!=null&&b.extraKm>0?` (di cui deviazione A/R extra ${fmt(b.extraKm,1)} km ≈ ${fmt(b.detourCost,2)} €, consumo ${fmt(cons,1)} ${unitFor(f)}/100 km, distanza in linea d'aria)`:b.isNearest?' (nessuna deviazione: è il più vicino)':''}</div>`:''}
+    ${alt}
+    ${save!=null&&save>0?`<span class="badge-save">Risparmi ${fmt(save,2)} € ${basis} vs media provincia</span>`:''}
+    <div class="det" style="margin-top:10px">${ps?`Media provincia ${esc(sel.provincia)} (${FUEL_LABEL[f]} ${modeFor(f)}): ${fmt(ps.media)} ${u}`:''}${b&&b.dt?`<br>Prezzo comunicato il ${esc(formatDateIt(b.dt))}`:''}</div>
+    ${b?mapsLink(b):''}
    </div>`;
  }
  $('#summary-stats').innerHTML=bifuel
   ?`<div class="fuel-blocks">${car.fuels.map(fuelBlock).join('')}</div>`
   :`<div class="hero-price">${fuelBlock(car.fuels[0].fuel===fuel?car.fuels[0]:{fuel})}
     <div class="bento">
-      <div class="k">Media provincia ${esc(sel.provincia)}</div>
+      <div class="k">Media provincia ${esc(sel.provincia)} · ${FUEL_LABEL[fuel]} ${modeFor(fuel)}</div>
       <div class="val">${provStats?fmt(provStats.media)+' '+unit:'—'}</div>
       <div class="det">${provStats?`min ${fmt(provStats.min)} · max ${fmt(provStats.max)}`:''}</div>
-      <div class="k" style="margin-top:16px">Media ${esc(sel.regione)}</div>
+      <div class="k" style="margin-top:16px">Media ${esc(sel.regione)} · ${FUEL_LABEL[fuel]} ${modeFor(fuel)}</div>
       <div class="val">${regStats?fmt(regStats.media)+' '+unit:'—'}</div>
       <div class="det">${regStats?`${regStats.n.toLocaleString('it-IT')} prezzi`:''}</div>
     </div></div>`;
@@ -663,33 +1304,42 @@ function render(){
    :`su un pieno da ${fmt(cq.qty,0)} ${quantityUnit()}${cq.basis==='preset'?` (stima ${cq.preset.label})`:''}`;
  const saveBest=best&&provStats?(provStats.media-best.prezzo)*cq.qty:null;
  $('#saving-note').textContent=bifuel
-   ?'Ogni carburante ha il suo blocco: prezzi, distanze e risparmio sui litri del suo serbatoio, senza mescolare unità. La lista sotto segue il carburante selezionato in alto.'
+   ?'Ogni carburante ha il suo blocco e la sua modalità, senza mescolare unità. «Vale la deviazione?» confronta ogni stazione con la più vicina: costo totale stimato = prezzo × i tuoi litri + deviazione andata/ritorno extra (distanza in linea d\'aria, consumo impostato in La tua auto). È una stima, non una promessa. La lista sotto segue il carburante selezionato in alto.'
    :best&&provStats
    ?(saveBest>0
      ?`Calcolatore: ${basis} al distributore più economico risparmi circa ${fmt(saveBest,2)} € rispetto alla media provinciale (${fmt(provStats.media)} ${unit}).`
      :'Il distributore più economico trovato è in linea con la media provinciale.')
-   :userPos?'Nessun prezzo trovato per questa combinazione entro 15 km da te. Prova servito invece di self, un altro carburante o cerca un comune.':'Nessun prezzo trovato per questa combinazione nel comune e nei dintorni (15 km). Prova servito invece di self, o un altro carburante.';
- $('#results-title').textContent=userPos?`I più economici ${FUEL_LABEL[fuel]} vicino a te`:`I più economici ${FUEL_LABEL[fuel]} a ${sel.comune} e dintorni`;
+   :userPos?`Nessun prezzo ${FUEL_LABEL[fuel]} ${modeFor(fuel)} entro 15 km da te. Prova l'altra modalità, un altro carburante o cerca un comune.`:`Nessun prezzo ${FUEL_LABEL[fuel]} ${modeFor(fuel)} nel comune e nei dintorni (15 km). Prova l'altra modalità, o un altro carburante.`;
+ $('#results-title').textContent=userPos?`I più economici ${FUEL_LABEL[fuel]} ${modeFor(fuel)} vicino a te`:`I più economici ${FUEL_LABEL[fuel]} ${modeFor(fuel)} a ${sel.comune} e dintorni`;
+ $('#results-live').textContent=list.length
+   ?`${list.length} distributori ${FUEL_LABEL[fuel]} ${modeFor(fuel)} vicino a ${sel.comune}, ordinati per ${sortMode==='totale'?'costo totale stimato':sortMode}. Primo: ${list[0].bandiera||'distributore'} ${list[0].comune}, ${fmt(list[0].prezzo)} ${unit}, costo totale stimato ${fmt(list[0].total,2)} euro.`
+   :`Nessun distributore ${FUEL_LABEL[fuel]} ${modeFor(fuel)} vicino a ${sel.comune}.`;
  $('#results').innerHTML=list.map((s,i)=>{
    const delta=provStats?provStats.media-s.prezzo:null;
    const save=delta!=null?delta*cq.qty:null;
    return `<div class="station ${best&&s===best?'best':''}">
    <div class="rank">${i+1}</div>
    <div><div class="price">${fmt(s.prezzo)}<small> ${unit}</small></div>
-   ${delta!=null?`<span class="delta ${delta<0?'over':''}">${delta>=0?'−':'+'}${fmt(Math.abs(delta))} ${unit} vs media provincia</span>`:''}</div>
-   <div class="meta"><b>${esc(s.bandiera||'Distributore')} · ${esc(s.comune)}</b>
-   <span>${esc(s.indirizzo||'')}${s.dist!=null?` · ${fmt(s.dist,1)} km ${userPos?'da te':'dal centro'}`:''} · prezzo comunicato il ${esc(s.prezzi[key()].dt)}</span></div>
-   <div class="save">${save!=null&&save>0?'−'+fmt(save,2)+' €':'—'}<small>su ${fmt(cq.qty,0)} ${quantityUnit()}</small></div>
+   ${delta!=null?`<span class="delta ${delta<0?'over':''}">${delta>=0?'−':'+'}${fmt(Math.abs(delta))} ${unit} vs media provincia</span>`:''}
+   ${verdictBadge(s)}</div>
+   <div class="meta"><b>${esc(s.bandiera||'Distributore')} · ${esc(s.comune)}${s.provincia?` (${esc(s.provincia)})`:''}</b>
+   <span>${esc(s.indirizzo||'')}${s.dist!=null?` · ${fmt(s.dist,1)} km ${userPos?'da te':'dal centro'}`:''}${s.dt?` · prezzo comunicato il ${esc(formatDateIt(s.dt))}`:''}${ageBadge(s.dt)}</span>
+   <span class="total-line">Costo totale stimato ${fmt(s.total,2)} € su ${fmt(cq.qty,0)} ${quantityUnit()}${s.extraKm!=null?(s.extraKm>0?` · deviazione A/R extra ${fmt(s.extraKm,1)} km ≈ ${fmt(s.detourCost,2)} €`:' · nessuna deviazione extra (più vicino)'):' · deviazione non stimabile (coordinate mancanti)'}</span>
+   ${mapsLink(s)}</div>
+   <div class="save">${save!=null&&save>0?'−'+fmt(save,2)+' €':'—'}<small>vs media, su ${fmt(cq.qty,0)} ${quantityUnit()}</small></div>
  </div>`;}).join('')||'<p class="note">Nessun distributore con questo prezzo.</p>';
 }
 document.querySelectorAll('#fuels button').forEach(b=>b.onclick=()=>{fuel=b.dataset.f;
- document.querySelectorAll('#fuels button').forEach(x=>x.classList.toggle('on',x===b));syncCarUI();render();});
-document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;
- document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));render();});
+ syncSegUI();savePrefs();syncCarUI();render();});
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{modes[fuel]=b.dataset.m;
+ syncSegUI();savePrefs();render();});
 document.querySelectorAll('#sorts button').forEach(b=>b.onclick=()=>{sortMode=b.dataset.s;
- document.querySelectorAll('#sorts button').forEach(x=>x.classList.toggle('on',x===b));render();});
-fuel=car.fuels[0].fuel;document.querySelectorAll('#fuels button').forEach(x=>x.classList.toggle('on',x.dataset.f===fuel));
+ syncSegUI();render();});
+if(!(savedPrefs&&FUELS.includes(savedPrefs.fuel)))fuel=car.fuels[0].fuel;
+syncSegUI();
 bindCar();
+bindProfiles();
+bindShare();
 if('serviceWorker' in navigator){
  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
 }

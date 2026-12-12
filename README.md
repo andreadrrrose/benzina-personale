@@ -15,10 +15,25 @@ tutta l'Italia.
 - **Aggiornamento automatico giornaliero**: il workflow GitHub Actions in
   `.github/workflows/aggiorna-prezzi.yml` scarica ogni mattina i due CSV
   MIMIT, rigenera i JSON in `site/data/` con `scripts/build_data.py`,
-  li sottopone al controllo di sanità `scripts/check_data.py` (se i numeri
-  crollano, niente commit: restano i dati precedenti con la loro data) e
-  committa solo se i dati sono cambiati. Nessun segreto da configurare:
-  usa il `GITHUB_TOKEN` automatico, con permessi minimi `contents: write`.
+  li sottopone al controllo di sanità `scripts/check_data.py` (che valida
+  anche mediana/esclusi alti delle statistiche e le date `dt` dei prezzi
+  in `widget.json`, in modo retrocompatibile con dati vecchi) e committa
+  solo se i dati sono cambiati e il controllo passa. I cron GitHub sono
+  in UTC e l'Italia cambia ora due volte l'anno, quindi il workflow ha
+  più cron UTC (06:30, 07:30, 08:30, 09:30) e una guardia sull'ora
+  locale `Europe/Rome`: lavora solo il primo run dalle 08:30 italiane in
+  poi (prezzi MIMIT in vigore dalle 08:00) e solo se i dati di oggi non
+  ci sono già; i run successivi sono retry (~09:30 e ~10:30 italiane)
+  se MIMIT non ha ancora pubblicato o un run è fallito/in ritardo.
+  Un solo commit effettivo al giorno. Se dopo i tentativi l'estrazione
+  non è di oggi/ieri o il controllo fallisce, il job finisce **rosso**
+  con il motivo nel Summary del run e **nessun commit**: restano i dati
+  precedenti con la loro data, mai dati vecchi spacciati per nuovi.
+  Nessun segreto da configurare: usa il `GITHUB_TOKEN` automatico, con
+  permessi minimi `contents: write`. Il controllo (`check_data.py`)
+  verifica anche sigle provincia valide (niente file/comuni fantasma),
+  coerenza meta↔file (impianti, prezzi, comuni, widget, contabilità
+  prezzi) ed età di ogni singolo prezzo (max 10 giorni).
 - **Sito**: statico, mobile-first, PWA installabile in Home. Pulsante
   "Usa la mia posizione": il permesso viene chiesto dal browser solo al
   clic, i risultati sono entro 15 km dalla posizione attuale (anche
@@ -35,12 +50,31 @@ tutta l'Italia.
   l'app gratuita Scriptable. Mostra uno o due carburanti (bi-fuel, es.
   benzina+GPL), per ciascuno il distributore più economico vicino al
   comune, prezzo, distanza, risparmio sui propri litri rispetto alla
-  media provinciale e data prezzi. Il layout è responsive in base a
-  `config.widgetFamily`: piccolo essenziale con prezzi compatti, medio
-  centrato (due colonne se bi-fuel, senza testi tagliati), grande con
-  dettagli, costo stimato del pieno e stazione alternativa. Legge
-  `site/data/widget.json`
-  (JSON leggero, province TV, VE, PD, VI, BL, PN, UD) dall'URL raw del repo.
+  media provinciale, data di comunicazione del prezzo migliore (con
+  avviso se è di oltre 3 giorni prima dell'estrazione) e data prezzi.
+  Il layout è responsive in base a `config.widgetFamily`: piccolo
+  essenziale con prezzi compatti, medio centrato (due colonne se
+  bi-fuel), grande con dettagli, costo stimato del pieno, media e
+  mediana provinciali, distributore più vicino e badge "vale la
+  deviazione?" (netto = risparmio sul pieno meno costo dei km extra
+  andata/ritorno al consumo stimato dichiarato in `CONSUMI`, l/100 km,
+  metano kg/100 km). Legge `site/data/widget.json` (JSON leggero,
+  province TV, VE, PD, VI, BL, PN, UD, con data `dt` per ciascun prezzo
+  e medie provinciali con mediana) dall'URL raw del repo, con timeout
+  di rete di 12 secondi: a ogni download riuscito salva una copia sul
+  telefono (`benzina-widget-dati-cache.json` nei documenti Scriptable;
+  il Keychain è troppo piccolo per ~600 KB) e se la rete è giù usa
+  quella copia dichiarando nel footer offline, ora di salvataggio e
+  data dei prezzi; se la rete risponde con un'estrazione più vecchia
+  della copia, vince la copia. Il raggio di ricerca è `RAGGIO_KM`
+  (default 15): se per un carburante non c'è nessun distributore entro
+  quel raggio, il widget allarga da solo a 25 km solo per quel
+  carburante e lo dichiara nel blocco, senza falsare le distanze; se un
+  carburante manca anche entro 25 km mentre l'altro c'è (es. benzina
+  presente, GPL assente), il blocco lo dice onestamente e la posizione
+  resta valida. La copertura è verificata sui dati reali (comune
+  coperto più vicino e distributori entro il raggio allargato): una
+  posizione fuori copertura non sovrascrive mai la cache di casa.
   La configurazione principale è `MODELLO` in testa allo script, con il
   nome esatto del modello scelto sul sito: il widget contiene lo stesso
   database di 57 modelli e ricava da solo carburanti e litri del
@@ -51,22 +85,31 @@ tutta l'Italia.
   `LITRI_ABITUALI` permette un override facoltativo se si vuole calcolare
   su un rifornimento abituale invece che sul pieno; se `MODELLO` è vuoto
   o non viene trovato, il widget usa la configurazione manuale `FUELS`
-  (default generico benzina+GPL) e segnala l'avviso.
+  (default generico benzina+GPL) e segnala l'avviso. Le costanti di
+  configurazione in testa allo script (blocco `CONFIGURAZIONE`) hanno
+  nomi stabili e una riga ciascuna — `SITE_URL`, `HOME`, `LAVORO`,
+  `MODELLO`, `LITRI_ABITUALI`, `MODALITA`, `FUELS`, `RAGGIO_KM`,
+  `CONSUMI` — così il sito può generare uno script personalizzato
+  sostituendole.
   `LOCALIZZAZIONE_AUTOMATICA = true` (default): il widget usa la
   posizione attuale dell'iPhone (al primo uso iOS chiede il permesso per
   Scriptable) e cerca entro il raggio impostato, dichiarando
-  "Riferimento: posizione attuale". Quando la posizione riesce, coordinate
-  e ora vengono salvate solo sul telefono in
-  `benzina-ultima-posizione.json` nei documenti locali di Scriptable: in
-  Home iOS a volte non fornisce il GPS ai widget anche con permesso
-  corretto, mentre eseguendo lo script dentro Scriptable di solito riesce.
-  Se nel widget il GPS fallisce, viene riusata l'ultima posizione nota se
-  ha meno di 12 ore, dichiarata come "ultima posizione nota HH:MM"; se è
-  più vecchia, assente o fuori dalle province coperte dal JSON leggero
-  (TV, VE, PD, VI, BL, PN, UD), ripiega sul comune `HOME` dichiarando il
-  motivo. Le coordinate restano sul telefono: servono solo per le distanze
-  in locale, nessun invio a server oltre al download prezzi già esistente.
-  Con `false` usa sempre il comune `HOME`.
+  "Riferimento: posizione attuale". Quando la posizione riesce ed è
+  coperta dai dati, coordinate e ora vengono salvate solo sul telefono
+  in doppia copia (Keychain + `benzina-ultima-posizione.json` nei
+  documenti locali di Scriptable): in Home iOS a volte non fornisce il
+  GPS ai widget anche con permesso corretto, mentre eseguendo lo script
+  dentro Scriptable di solito riesce. Se nel widget il GPS fallisce,
+  viene riusata l'ultima posizione nota se ha meno di 12 ore, dichiarata
+  come "ultima posizione nota HH:MM"; se è più vecchia, assente o fuori
+  dalle province coperte dal JSON leggero (TV, VE, PD, VI, BL, PN, UD),
+  ripiega sul comune `HOME` dichiarando il motivo. Il tap sul widget
+  riapre lo script in Scriptable per aggiornare la posizione; un
+  Comando Rapido può passargli le coordinate (`args.shortcutParameter`)
+  e il Parameter del widget accetta preset fissi (`casa`, `lavoro`,
+  nome comune). Le coordinate restano sul telefono: servono solo per le
+  distanze in locale, nessun invio a server oltre al download prezzi
+  già esistente. Con `false` usa sempre il comune `HOME`.
 - **La tua auto**: ricerca modello da un database locale di 57 modelli
   diffusi in Italia (incluse versioni bi-fuel GPL/metano): la selezione
   imposta carburanti e capacità serbatoi da schede tecniche pubbliche,
@@ -85,13 +128,30 @@ tutta l'Italia.
   alla pompa possono differire. Controlla sempre il prezzo esposto.
 - Solo carburanti standard (benzina, gasolio, GPL, metano): i "speciali"
   di bandiera sono esclusi. Metano in €/kg, altri carburanti in €/litro.
-- Prezzi comunicati da oltre 30 giorni prima dell'estrazione e prezzi
-  fuori intervallo di sanità sono esclusi dalla pipeline.
+- Prezzi comunicati da oltre **10 giorni** prima dell'estrazione e prezzi
+  fuori intervallo di sanità sono esclusi dalla pipeline (con 30 giorni
+  restavano in vetrina impianti probabilmente chiusi e prezzi fossili
+  che potevano vincere come "più economici"). Anche le righe anagrafica
+  con sigla provincia non valida (colonne CSV slittate: es. ANZIO, ROMA)
+  sono scartate e contate nel meta, e i file provincia stale vengono
+  rimossi a ogni rigenerazione.
 - **Prezzi anomali esclusi**: alcuni gestori comunicano valori errati
   (es. gasolio self a 1,198 €/l a Castelfranco Veneto, ~45% sotto la
   mediana provinciale). La pipeline esclude i prezzi oltre il 20% sotto
   la mediana provinciale per benzina/gasolio (25% GPL, 30% metano):
-  66 prezzi esclusi nell'estrazione del 10/12/2026.
+  63 prezzi esclusi nell'estrazione del 10/12/2026 (con età massima 10 giorni).
+- **Statistiche oneste**: `stats.json` e le medie provinciali in
+  `widget.json` riportano per ciascun gruppo (nazionale, regioni,
+  province) `n`, `media`, `mediana`, `min`, `max` ed `esclusi_alti`.
+  La mediana è calcolata su tutti i prezzi del gruppo; media/min/max/n
+  escludono i prezzi oltre il 30% sopra la mediana (gruppi con almeno
+  10 prezzi), quasi certamente errori di comunicazione che inquinavano
+  media e max: la stazione resta però in lista con il suo prezzo, viene
+  esclusa solo dalle statistiche e contata in `esclusi_alti` (e nel meta,
+  per livello). Estrazione 10/12/2026: 45 esclusi a livello nazionale,
+  41 regionale, 38 provinciale; max benzina self nelle stats nazionali
+  da 2,789 a 2,41 €/l, con la stazione da 2,789 ancora in lista.
+  `mediana` ed `esclusi_alti` sono campi aggiuntivi retrocompatibili.
 - Il repo è pubblico perché sito e widget devono leggere i JSON via URL
   raw senza token. Nel repo ci sono solo codice e dati open MIMIT: nessun
   dato personale. Anche il link del sito Netlify è pubblico per chi lo
@@ -120,8 +180,12 @@ Nome repo consigliato, neutro: **`benzina-personale`**
    Poi lancia una prima volta a mano **Aggiorna prezzi MIMIT** con
    "Run workflow" e verifica che finisca verde e crei un commit
    "Prezzi MIMIT aggiornati (estrazione …)" in `site/data/`.
-   Da lì in poi parte da solo ogni mattina (05:30 UTC, cioè circa 06:30
-   con ora solare e 07:30 con ora legale in Italia).
+   Da lì in poi parte da solo ogni mattina dalle 08:30 italiane (cron
+   UTC multipli + guardia Europe/Rome, retry ~09:30 e ~10:30: vedi
+   "Come funziona"). Nota: il connettore GitHub di Dino non può
+   caricare/aggiornare file workflow, quindi ogni modifica a
+   `aggiorna-prezzi.yml` va incollata a mano da web (istruzioni in
+   testa al file YAML e qui sotto in "Aggiornare il workflow").
 4. Sostituisci i segnaposto `andreadrrrose/benzina-personale` con il tuo utente GitHub e il
    nome del repo in due punti, poi committa la modifica:
    - `DATA_BASE` in `site/index.html`
@@ -141,21 +205,41 @@ Nome repo consigliato, neutro: **`benzina-personale`**
    in "La tua auto" dopo la selezione del modello: carburanti e litri
    del serbatoio vengono dal database modelli dello script, senza
    regolare i litri a mano (override facoltativo `LITRI_ABITUALI`).
-   Per condividerlo con ragazza e amici: manda il file, ognuno cambia
-   solo comune di riserva e modello (comune nelle province coperte dal
-   JSON leggero). Con la localizzazione automatica attiva, il widget si
-   adatta a dove si trova il telefono entro le province coperte: la
-   posizione è chiesta con accuratezza permissiva (1 km, con un retry a
-   3 km) e due tentativi da 10 secondi, perché il GPS preciso in casa o
-   in widget spesso non risponde in tempo anche con il permesso concesso
-   ("Mentre usi l'app o i widget" + posizione esatta). Puoi scegliere
-   widget piccolo, medio o grande: il layout si adatta alla dimensione.
-   Esegui lo script una volta dentro Scriptable per salvare l'ultima
-   posizione nota sul telefono: il widget in Home la riusa per 12 ore se
-   iOS non gli concede il GPS. Quando cambi zona e il widget non aggiorna
-   la posizione, rieseguilo in app. Se non c'è una posizione salvata
-   recente, il widget ripiega sul comune HOME dichiarando il motivo
-   (timeout, permesso negato o errore) senza mostrare coordinate.
+   Per condividerlo con ragazza e amici usa la sezione del sito
+   "Condividi con un amico" (sotto): genera link personale e script
+   widget già configurato, senza modificare file a mano. Nel widget
+   il GPS è un solo tentativo permissivo (3 km, ~6 s; in app tentativi
+   più lunghi), perché iOS concede la posizione ai widget in finestre
+   limitate anche con permesso corretto ("Mentre usi l'app o i widget"
+   + posizione esatta): il tap sul widget riapre lo script per
+   aggiornare la posizione, la cache Keychain+file la riusa per 12 ore
+   dichiarando l'ora, e un Comando Rapido "Ottieni posizione attuale
+   -> Esegui script" con automazioni arrivo/uscita dai luoghi abituali
+   la semina da solo (istruzioni in testa allo script).
+
+## Sito: deviazione, profili e autoconfigurazione amici
+
+- **Vale la deviazione?** Ordinamento default "Costo totale": prezzo x
+  litri + costo dei km extra andata/ritorno rispetto al distributore
+  più vicino, al consumo configurabile per carburante (default
+  dichiarati benzina 6,5, gasolio 5,5, GPL 8,5 l/100 km, metano
+  4,5 kg/100 km). Badge conviene / non conviene / indifferente; stima
+  in linea d'aria, dichiarata, non una promessa.
+- **Modalità per carburante**: default benzina/gasolio self, GPL/metano
+  servito (il GPL self in Italia è raro); ricerca comune con province
+  confinanti entro il raggio; banner se i dati hanno più di 1 giorno;
+  tap stazione apre Apple Maps.
+- **Profili one-tap**: Andrea (Corsa bi-fuel, Carbonera), 208 diesel
+  (Resana) e un profilo personalizzato salvato sul dispositivo.
+- **Condividi con un amico**: dal sito, con comune/auto correnti,
+  genera un link personale con parametri URL (nessun account, nessun
+  dato inviato a server: la configurazione vive nel link e poi nel
+  `localStorage` dell'amico) e uno script widget personalizzato
+  scaricabile/copiabile: al clic scarica il widget generico da questo
+  repo e sostituisce le costanti `HOME, LAVORO, MODELLO,
+  LITRI_ABITUALI, MODALITA, FUELS` in locale; se la rete manca offre il
+  blocco configurazione da incollare. Il link funziona in tutta
+  Italia; il widget leggero copre TV, VE, PD, VI, BL, PN, UD.
 
 ## Riusarlo per un altro comune
 
@@ -166,12 +250,31 @@ Nome repo consigliato, neutro: **`benzina-personale`**
   script (nome esatto dal database modelli del sito). Se il comune è fuori dalle province del JSON leggero, allarga
   la lista `widget_provinces` in `scripts/build_data.py` e rigenera.
 
+## Aggiornare il workflow (incolla manuale, una volta per modifica)
+
+Il connettore GitHub di Dino non può caricare file in
+`.github/workflows/`: il workflow va incollato a mano da Andrea.
+
+1. Apri https://github.com/andreadrrrose/benzina-personale e vai in
+   `.github/workflows/aggiorna-prezzi.yml` (se non esiste: "Add file" →
+   "Create new file", nome esatto `.github/workflows/aggiorna-prezzi.yml`).
+   In alternativa: scheda **Actions** → "Aggiorna prezzi MIMIT" → menu
+   "…" in alto a destra → "View workflow file".
+2. Icona matita (Edit), seleziona tutto e sostituisci incollando
+   l'intero contenuto aggiornato di `.github/workflows/aggiorna-prezzi.yml`.
+3. "Commit changes" sul branch `main`.
+4. Scheda **Actions** → "Aggiorna prezzi MIMIT" → "Run workflow" per
+   provarlo subito: deve finire verde (o segnalare che i dati di oggi
+   ci sono già). Se finisce rosso, leggi il Summary del run: i prezzi
+   non sono stati aggiornati e restano quelli precedenti con la loro data.
+
 ## Sviluppo locale
 
 ```bash
 python3 scripts/build_data.py            # scarica CSV freschi e rigenera i JSON
 python3 scripts/build_data.py --offline  # usa i CSV già in data/
-python3 scripts/check_data.py            # controllo di sanità sui JSON
+python3 scripts/check_data.py            # controllo: estrazione oggi/ieri (default)
+python3 scripts/check_data.py --max-age-days 2  # solo test offline su snapshot vecchi
 bash scripts/update.sh                   # aggiornamento manuale completo
 cd site && python3 -m http.server 8000   # poi http://localhost:8000
 ```

@@ -3,7 +3,7 @@
    Dati prezzi (data/*.json): network-first, fallback cache marcato con
    header X-Benzina-Cache, cosi' il sito dichiara che sta mostrando
    l'ultima copia salvata e la sua data prezzi resta visibile. */
-const VERSION = 'benzina-personale-v1-2026-12-11';
+const VERSION = 'benzina-personale-v3-2026-12-12';
 const SHELL_CACHE = VERSION + '-shell';
 const DATA_CACHE = VERSION + '-data';
 const SHELL = [
