@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Benzina">
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -160,6 +161,14 @@ select:focus,input[type=number]:focus{border-color:var(--lime);box-shadow:0 0 0 
   text-decoration:none;border:1px solid rgba(184,241,53,.4);border-radius:999px;padding:8px 13px;min-height:40px}
 .map-link:hover{background:var(--lime-soft)}
 .station .map-link{margin-top:8px;padding:6px 11px;min-height:36px;font-size:.88rem}
+.map-link.nav-cta{background:var(--lime);color:var(--lime-ink);border-color:transparent;
+  font-size:1rem;padding:12px 20px;min-height:48px;margin-top:14px}
+.station .map-link{background:var(--lime-soft);min-height:44px;padding:10px 15px}
+.skeleton{display:grid;gap:12px}
+.sk{border-radius:16px;background:linear-gradient(100deg,var(--surface3) 40%,#1d3049 50%,var(--surface3) 60%);
+  background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.sk-price{height:74px}.sk-row{height:58px}
 footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
 .bottomnav{display:none}
 @media(max-width:960px){
@@ -177,6 +186,26 @@ footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
   footer{padding-bottom:110px}
 }
 @media(max-width:620px){
+  /* Prima schermata = distributori: hero ridotta a una riga, blocchi
+     secondari (auto/condividi/statistiche/installazione) restano sotto
+     i risultati nel flusso mobile. */
+  .hero{padding:12px 0 0}
+  .eyebrow,.lead,.trustline{display:none}
+  h1{font-size:1.55rem;letter-spacing:-.03em}
+  main{padding:12px 0 110px}
+  .layout,.col{gap:12px}
+  .topbar-in{padding:9px 0}
+  .logo{font-size:1.08rem}.logo-mark{width:34px;height:34px;border-radius:11px}
+  #profile-note{display:none}
+  .geo-status{font-size:.82rem;margin-top:7px}
+  .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;padding:8px 12px;min-height:40px}
+  input[type=search]{padding:13px 14px 13px 46px;font-size:1.02rem}
+  #geo-btn{width:100%;background:var(--lime);color:var(--lime-ink);border-color:transparent}
+  .seg button{padding:9px 13px;min-height:42px}
+  .big-price{font-size:2.7rem}
+  .bento{padding:15px}
   .hero-price{grid-template-columns:1fr}
   .station{grid-template-columns:34px 1fr auto;gap:11px;padding:14px 8px}
   .station .meta{grid-column:2/4;order:3}
@@ -262,6 +291,11 @@ footer{color:var(--muted);font-size:.88rem;padding:0 0 120px;line-height:1.7}
             <button data-m="servito" aria-pressed="false">Servito</button>
           </div>
         </div>
+      </section>
+
+      <section class="card" id="loading-card" aria-label="Caricamento distributori" aria-busy="true">
+        <div class="skeleton" aria-hidden="true"><div class="sk sk-price"></div><div class="sk sk-row"></div><div class="sk sk-row"></div></div>
+        <p class="note" role="status" style="margin:12px 0 0">Cerco i distributori più economici vicino a te…</p>
       </section>
 
       <section class="card" id="summary" hidden aria-label="Miglior prezzo">
@@ -439,7 +473,7 @@ const PROFILE_KEY='benzina-personale-profilo-v1';
 const WIDGET_URL='https://raw.githubusercontent.com/andreadrrrose/benzina-personale/main/widget/benzina-personale-widget.js';
 const WIDGET_PROVINCES=['TV','VE','PD','VI','BL','PN','UD'];
 let comuni=[],stats=null,meta=null,sel=null,fuel='benzina',modes={...DEFAULT_MODES},sortMode='totale',provCache={},dataFromCache=false,userPos=null,positionProvinces=[],loadedProvinces=[],failedProvinces=[];
-let geoSeq=0,selectSeq=0,pendingComune=null;
+let geoSeq=0,selectSeq=0,pendingComune=null;const provInflight={};
 const RESULTS_VISIBLE=5;
 let expandedResults={}; // stato indipendente per carburante (bi-fuel)
 function resetExpandedResults(){expandedResults={};}
@@ -1039,8 +1073,10 @@ function mapsUrl(st){
   .filter(Boolean).join(' ').trim();
  return `https://maps.apple.com/?q=${encodeURIComponent(q||'distributore carburante')}`;
 }
-function mapsLink(st){
- return `<a class="map-link" href="${esc(mapsUrl(st))}" target="_blank" rel="noopener">Apri in Mappe ↗</a>`;
+function mapsLink(st,cta){
+ return cta
+  ?`<a class="map-link nav-cta" href="${esc(mapsUrl(st))}" target="_blank" rel="noopener">Naviga al distributore ↗</a>`
+  :`<a class="map-link" href="${esc(mapsUrl(st))}" target="_blank" rel="noopener">Naviga ↗</a>`;
 }
 function neighboringProvinces(c,radiusKm){
  const set=new Set([c.provincia]);
@@ -1067,6 +1103,14 @@ function showOffline(){
 }
 async function load(){
  const errEl=$('#err');errEl.style.display='none';errEl.innerHTML='';
+ // Prefetch in parallelo della provincia probabile (URL, ultimo comune
+ // salvato o Carbonera/TV): quando comuni.json arriva, i distributori
+ // sono gia' in cache e il primo render non aspetta un altro giro.
+ try{
+  const guess=(urlParams().get('provincia')||'').toUpperCase()
+   ||(savedPrefs&&savedPrefs.lastComune&&savedPrefs.lastComune.provincia)||'TV';
+  if(/^[A-Z]{2}$/.test(guess))ensureProvinces([guess]).catch(()=>{});
+ }catch(e){}
  try{
   const fetched=await Promise.all(['meta.json','comuni.json','stats.json'].map(p=>fetchJSON(p)));
   if(!fetched[0]||typeof fetched[0]!=='object'||!Array.isArray(fetched[1])||!fetched[1].length
@@ -1075,6 +1119,7 @@ async function load(){
   comuni=comuni.filter(c=>c&&typeof c.comune==='string'&&typeof c.provincia==='string');
  }catch(e){
   errEl.style.display='block';
+  const lc=$('#loading-card');if(lc)lc.hidden=true;
   errEl.innerHTML='<p style="margin:0 0 12px">Non riesco a caricare i dati dei prezzi: la rete potrebbe essere lenta o assente.</p><button class="btn" type="button" id="retry-load">Riprova</button>';
   const btn=$('#retry-load');if(btn)btn.addEventListener('click',()=>load());
   return;
@@ -1117,8 +1162,12 @@ async function load(){
   ||comuni.find(c=>c.comune==='Treviso'&&c.provincia==='TV');
  if(home)await select(home);
 }
+let nationalKey='';
 function renderNational(){
  if(!stats||!stats.nazionale)return;
+ const nk=FUELS.map(f=>modeFor(f)).join('/')+'|'+(meta?meta.data_estrazione:'');
+ if(nk===nationalKey&&$('#national').innerHTML)return;
+ nationalKey=nk;
  const labels={benzina:'Benzina',gasolio:'Gasolio',gpl:'GPL',metano:'Metano'};
  $('#national').innerHTML=Object.keys(labels).map(f=>{const s=stats.nazionale[keyFor(f)];
   const unit=f==='metano'?'€/kg':'€/l';
@@ -1142,9 +1191,12 @@ async function ensureProvinces(list){
  const wanted=[...new Set(list)];
  const missing=wanted.filter(pr=>!provCache[pr]);
  const failed=[];
- await Promise.all(missing.map(async pr=>{
-  try{provCache[pr]=await fetchJSON(`province/${encodeURIComponent(pr)}.json`);}
-  catch(e){failed.push(pr);}
+ await Promise.all(missing.map(pr=>{
+  if(!provInflight[pr])provInflight[pr]=fetchJSON(`province/${encodeURIComponent(pr)}.json`)
+   .then(d=>{provCache[pr]=d;})
+   .catch(()=>{failed.push(pr);})
+   .finally(()=>{delete provInflight[pr];});
+  return provInflight[pr];
  }));
  if(missing.length&&dataFromCache&&meta)showOffline();
  return{loaded:wanted.filter(pr=>provCache[pr]),failed};
@@ -1160,11 +1212,22 @@ async function select(c,opts={}){
  // Ricerca per comune: carica anche le province dei comuni entro ~30 km,
  // cosi' un distributore entro 15 km oltre il confine provinciale entra
  // nei candidati (come gia' faceva il ramo GPS).
+ const wanted=opts.provinces||neighboringProvinces(c,30);
  try{
-  const wanted=opts.provinces||neighboringProvinces(c,30);
-  const res=await ensureProvinces(wanted);
+  // Immediatezza: prima la provincia del comune e render subito,
+  // le confinanti arrivano in background e aggiornano la lista.
+  const first=await ensureProvinces([c.provincia]);
   if(token!==selectSeq)return false; // una scelta piu' recente ha vinto
-  loadedProvinces=res.loaded;failedProvinces=res.failed;
+  loadedProvinces=first.loaded;failedProvinces=first.failed;
+  if(provCache[c.provincia]){
+   $('#err').style.display='none';savePrefs();render();
+   const rest=wanted.filter(pr=>pr!==c.provincia&&!provCache[pr]);
+   if(rest.length)ensureProvinces(wanted).then(res=>{
+    if(token!==selectSeq)return;
+    loadedProvinces=res.loaded;failedProvinces=res.failed;render();
+   }).catch(()=>{});
+   return true;
+  }
  }catch(e){
   if(token!==selectSeq)return false;
   loadedProvinces=Object.keys(provCache);failedProvinces=[c.provincia];
@@ -1259,6 +1322,7 @@ function render(){
  const regStats=(stats.regioni[sel.regione]||{})[key()];
  const unit=fuel==='metano'?'€/kg':'€/l';
  const cq=carQuantity();
+ const lc=$('#loading-card');if(lc)lc.hidden=true;
  $('#summary').hidden=false;$('#results-card').hidden=false;
  const bifuel=car.fuels.length>1;
  $('#summary-title').textContent=(userPos?`Vicino a te · ${sel.comune} (${sel.provincia})`:`${sel.comune} (${sel.provincia})`)
@@ -1296,7 +1360,7 @@ function render(){
     ${alt}
     ${save!=null&&save>0?`<span class="badge-save">Risparmi ${fmt(save,2)} € ${basis} vs media provincia</span>`:''}
     <div class="det" style="margin-top:10px">${ps?`Media provincia ${esc(sel.provincia)} (${FUEL_LABEL[f]} ${modeFor(f)}): ${fmt(ps.media)} ${u}`:''}${b&&b.dt?`<br>Prezzo comunicato il ${esc(formatDateIt(b.dt))}`:''}</div>
-    ${b?mapsLink(b):''}
+    ${b?mapsLink(b,true):''}
    </div>`;
  }
  $('#summary-stats').innerHTML=bifuel
