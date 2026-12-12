@@ -767,6 +767,14 @@ function parseCoordinateInput(value) {
   return null;
 }
 
+// Scriptable non espone i timer del browser/Node: si usa l'API Timer
+// nativa (Timer.schedule + invalidate). Usare i nomi browser qui
+// causava ReferenceError a runtime e il fallback silenzioso sulla
+// posizione (caso reale 12/12/2026, in strada con GPS ottimo).
+function sleepMs(ms) {
+  return new Promise(resolve => { Timer.schedule(ms, false, resolve); });
+}
+
 // Un tentativo di posizione con accuratezza dichiarata e timeout proprio.
 // Accuratezza volutamente permissiva: per scegliere il distributore
 // entro il raggio non serve il GPS preciso, e chiedere 100 metri in casa o
@@ -796,12 +804,12 @@ async function positionAttempt(setAccuracy, timeoutMs, onLateFix) {
     const pos = await Promise.race([
       request,
       new Promise((_, reject) => {
-        timer = setTimeout(() => {
+        timer = Timer.schedule(timeoutMs, false, () => {
           timedOut = true;
           const err = new Error("timeout posizione");
           err.isPositionTimeout = true;
           reject(err);
-        }, timeoutMs);
+        });
       }),
     ]);
     const lat = pos && (pos.latitude != null ? pos.latitude : pos.lat);
@@ -817,7 +825,7 @@ async function positionAttempt(setAccuracy, timeoutMs, onLateFix) {
       ? "permission" : "error";
     return { ok: false, kind, detail };
   } finally {
-    if (timer) clearTimeout(timer);
+    if (timer) timer.invalidate();
   }
 }
 
@@ -867,7 +875,7 @@ async function currentPosition(options) {
     // si accavallerebbe. Si riprova solo dopo un errore immediato
     // (es. kCLErrorDomain error 0, posizione momentaneamente ignota).
     if (failure.kind === "timeout") break;
-    await new Promise(r => setTimeout(r, 2000));
+    await sleepMs(2000);
   }
   console.warn("Posizione non disponibile:", failure && failure.kind,
     (failure && failure.detail) || "");
