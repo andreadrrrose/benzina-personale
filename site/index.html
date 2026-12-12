@@ -114,6 +114,10 @@ textarea{width:100%;padding:12px;font-size:.85rem;color:var(--ink);border:1.5px 
 .results-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
 .results-head h2{margin:0}
 .results-head .seg{margin-left:auto}
+.fuel-results+.fuel-results{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.fuel-results h3{margin:0 0 8px;font-size:1.08rem}
+.results-more{display:flex;width:100%;justify-content:center;margin:12px 0 4px}
+.results-extra[hidden]{display:none}
 .station{display:grid;grid-template-columns:38px minmax(104px,auto) 1fr auto;gap:14px;align-items:center;
   padding:15px 12px;border:1px solid transparent;border-radius:16px;transition:background .18s,border-color .18s}
 .station+.station{border-top:1px solid var(--line)}
@@ -436,6 +440,9 @@ const WIDGET_URL='https://raw.githubusercontent.com/andreadrrrose/benzina-person
 const WIDGET_PROVINCES=['TV','VE','PD','VI','BL','PN','UD'];
 let comuni=[],stats=null,meta=null,sel=null,fuel='benzina',modes={...DEFAULT_MODES},sortMode='totale',provCache={},dataFromCache=false,userPos=null,positionProvinces=[],loadedProvinces=[],failedProvinces=[];
 let geoSeq=0,selectSeq=0,pendingComune=null;
+const RESULTS_VISIBLE=5;
+let expandedResults={}; // stato indipendente per carburante (bi-fuel)
+function resetExpandedResults(){expandedResults={};}
 function modeFor(f){return modes[f]==='servito'?'servito':'self';}
 function validModes(v){
  const out={...DEFAULT_MODES};
@@ -791,6 +798,7 @@ function applyModel(m){
  car.model=m[0];car.type=m[1];
  car.fuels=m[2].map(([f,cap])=>({fuel:f,tank:String(cap),usual:(fuelCfg(f)||{}).usual||'',consumo:(fuelCfg(f)||{}).consumo||''}));
  fuel=car.fuels[0].fuel;
+ resetExpandedResults();
  syncSegUI();
  saveCar();savePrefs();syncCarUI();
  $('#model-note').textContent=`${m[0]}: ${m[2].map(([f,c])=>FUEL_LABEL[f]+' '+String(c).replace('.',',')+' '+unitFor(f)).join(' + ')}${m[3]?' (stima: verifica sul libretto e correggi sotto)':' (scheda tecnica)'}. Puoi modificare ogni valore a mano.`;
@@ -798,9 +806,9 @@ function applyModel(m){
 }
 function bindCar(){
  $('#car-type').addEventListener('change',e=>{car.type=e.target.value;saveCar();syncCarUI();render();});
- $('#fuel1').addEventListener('change',e=>{setFuels([e.target.value,car.fuels[1]?.fuel]);fuel=e.target.value;
+ $('#fuel1').addEventListener('change',e=>{setFuels([e.target.value,car.fuels[1]?.fuel]);fuel=e.target.value;resetExpandedResults();
   syncSegUI();saveCar();savePrefs();syncCarUI();render();});
- $('#fuel2').addEventListener('change',e=>{setFuels([car.fuels[0].fuel,e.target.value||null]);saveCar();syncCarUI();render();});
+ $('#fuel2').addEventListener('change',e=>{setFuels([car.fuels[0].fuel,e.target.value||null]);resetExpandedResults();saveCar();syncCarUI();render();});
  const mq=$('#car-model'),ms=$('#model-suggest');
  bindSuggestKeys(mq,ms);
  mq.addEventListener('input',()=>{
@@ -845,6 +853,7 @@ function applyProfile(p,label){
  const prof=sanitizeProfile(p,CAR_PRESETS);
  if(!prof)return;
  geoSeq++; // una scelta manuale vince su un GPS lento in arrivo
+ resetExpandedResults();
  car=prof.car;modes=validModes(prof.modes);
  fuel=prof.fuel||car.fuels[0].fuel;
  saveCar();syncSegUI();syncCarUI();
@@ -1141,6 +1150,7 @@ async function ensureProvinces(list){
  return{loaded:wanted.filter(pr=>provCache[pr]),failed};
 }
 async function select(c,opts={}){
+ resetExpandedResults();
  const token=++selectSeq;
  if(!opts.keepPosition)geoSeq++;
  sel=c;
@@ -1304,36 +1314,74 @@ function render(){
    :`su un pieno da ${fmt(cq.qty,0)} ${quantityUnit()}${cq.basis==='preset'?` (stima ${cq.preset.label})`:''}`;
  const saveBest=best&&provStats?(provStats.media-best.prezzo)*cq.qty:null;
  $('#saving-note').textContent=bifuel
-   ?'Ogni carburante ha il suo blocco e la sua modalità, senza mescolare unità. «Vale la deviazione?» confronta ogni stazione con la più vicina: costo totale stimato = prezzo × i tuoi litri + deviazione andata/ritorno extra (distanza in linea d\'aria, consumo impostato in La tua auto). È una stima, non una promessa. La lista sotto segue il carburante selezionato in alto.'
+   ?'Ogni carburante ha il suo blocco e la sua modalità, senza mescolare unità. «Vale la deviazione?» confronta ogni stazione con la più vicina: costo totale stimato = prezzo × i tuoi litri + deviazione andata/ritorno extra (distanza in linea d\'aria, consumo impostato in La tua auto). È una stima, non una promessa. Sotto trovi una lista per ciascun carburante, espandibile in modo indipendente.'
    :best&&provStats
    ?(saveBest>0
      ?`Calcolatore: ${basis} al distributore più economico risparmi circa ${fmt(saveBest,2)} € rispetto alla media provinciale (${fmt(provStats.media)} ${unit}).`
      :'Il distributore più economico trovato è in linea con la media provinciale.')
    :userPos?`Nessun prezzo ${FUEL_LABEL[fuel]} ${modeFor(fuel)} entro 15 km da te. Prova l'altra modalità, un altro carburante o cerca un comune.`:`Nessun prezzo ${FUEL_LABEL[fuel]} ${modeFor(fuel)} nel comune e nei dintorni (15 km). Prova l'altra modalità, o un altro carburante.`;
- $('#results-title').textContent=userPos?`I più economici ${FUEL_LABEL[fuel]} ${modeFor(fuel)} vicino a te`:`I più economici ${FUEL_LABEL[fuel]} ${modeFor(fuel)} a ${sel.comune} e dintorni`;
- $('#results-live').textContent=list.length
-   ?`${list.length} distributori ${FUEL_LABEL[fuel]} ${modeFor(fuel)} vicino a ${sel.comune}, ordinati per ${sortMode==='totale'?'costo totale stimato':sortMode}. Primo: ${list[0].bandiera||'distributore'} ${list[0].comune}, ${fmt(list[0].prezzo)} ${unit}, costo totale stimato ${fmt(list[0].total,2)} euro.`
-   :`Nessun distributore ${FUEL_LABEL[fuel]} ${modeFor(fuel)} vicino a ${sel.comune}.`;
- $('#results').innerHTML=list.map((s,i)=>{
-   const delta=provStats?provStats.media-s.prezzo:null;
-   const save=delta!=null?delta*cq.qty:null;
-   return `<div class="station ${best&&s===best?'best':''}">
+ const resultFuels=bifuel?car.fuels.map(c=>c.fuel):[fuel];
+ $('#results-title').textContent=bifuel
+  ?(userPos?'I più economici vicino a te':'I più economici a '+sel.comune+' e dintorni')
+  :(userPos?`I più economici ${FUEL_LABEL[fuel]} ${modeFor(fuel)} vicino a te`:`I più economici ${FUEL_LABEL[fuel]} ${modeFor(fuel)} a ${sel.comune} e dintorni`);
+ function sortedFor(f){
+  const q=carQuantityFor(f);
+  const d=deviationCalc(candidatesFor(f),q.qty,consumptionFor(f,fuelCfg(f)));
+  const byP=[...d.stations].sort((a,b)=>a.prezzo-b.prezzo||a.total-b.total);
+  const sorted=(sortMode==='distanza'
+   ?[...d.stations].sort((a,b)=>(a.dist??1e9)-(b.dist??1e9)||a.prezzo-b.prezzo)
+   :sortMode==='totale'
+   ?[...d.stations].sort((a,b)=>a.total-b.total||a.prezzo-b.prezzo)
+   :byP).slice(0,20);
+  return{list:sorted,best:byP[0]||null,qty:q.qty};
+ }
+ function stationRow(s,i,f,bestF,ps,u,qty){
+  const delta=ps?ps.media-s.prezzo:null;
+  const save=delta!=null?delta*qty:null;
+  return `<div class="station ${bestF&&s===bestF?'best':''}">
    <div class="rank">${i+1}</div>
-   <div><div class="price">${fmt(s.prezzo)}<small> ${unit}</small></div>
-   ${delta!=null?`<span class="delta ${delta<0?'over':''}">${delta>=0?'−':'+'}${fmt(Math.abs(delta))} ${unit} vs media provincia</span>`:''}
+   <div><div class="price">${fmt(s.prezzo)}<small> ${u}</small></div>
+   ${delta!=null?`<span class="delta ${delta<0?'over':''}">${delta>=0?'−':'+'}${fmt(Math.abs(delta))} ${u} vs media provincia</span>`:''}
    ${verdictBadge(s)}</div>
    <div class="meta"><b>${esc(s.bandiera||'Distributore')} · ${esc(s.comune)}${s.provincia?` (${esc(s.provincia)})`:''}</b>
    <span>${esc(s.indirizzo||'')}${s.dist!=null?` · ${fmt(s.dist,1)} km ${userPos?'da te':'dal centro'}`:''}${s.dt?` · prezzo comunicato il ${esc(formatDateIt(s.dt))}`:''}${ageBadge(s.dt)}</span>
-   <span class="total-line">Costo totale stimato ${fmt(s.total,2)} € su ${fmt(cq.qty,0)} ${quantityUnit()}${s.extraKm!=null?(s.extraKm>0?` · deviazione A/R extra ${fmt(s.extraKm,1)} km ≈ ${fmt(s.detourCost,2)} €`:' · nessuna deviazione extra (più vicino)'):' · deviazione non stimabile (coordinate mancanti)'}</span>
+   <span class="total-line">Costo totale stimato ${fmt(s.total,2)} € su ${fmt(qty,0)} ${unitFor(f)}${s.extraKm!=null?(s.extraKm>0?` · deviazione A/R extra ${fmt(s.extraKm,1)} km ≈ ${fmt(s.detourCost,2)} €`:' · nessuna deviazione extra (più vicino)'):' · deviazione non stimabile (coordinate mancanti)'}</span>
    ${mapsLink(s)}</div>
-   <div class="save">${save!=null&&save>0?'−'+fmt(save,2)+' €':'—'}<small>vs media, su ${fmt(cq.qty,0)} ${quantityUnit()}</small></div>
- </div>`;}).join('')||'<p class="note">Nessun distributore con questo prezzo.</p>';
+   <div class="save">${save!=null&&save>0?'−'+fmt(save,2)+' €':'—'}<small>vs media, su ${fmt(qty,0)} ${unitFor(f)}</small></div>
+  </div>`;
+ }
+ const sections=resultFuels.map(f=>{
+  const{list:flist,best:bestF,qty}=sortedFor(f);
+  const ps=(stats.province[sel.provincia]||{})[keyFor(f)];
+  const u=f==='metano'?'€/kg':'€/l';
+  const expanded=!!expandedResults[f];
+  const extra=Math.max(0,flist.length-RESULTS_VISIBLE);
+  const rows=flist.map((st,i)=>stationRow(st,i,f,bestF,ps,u,qty));
+  const body=flist.length
+   ?rows.slice(0,RESULTS_VISIBLE).join('')
+    +(extra?`<div class="results-extra" id="results-extra-${f}"${expanded?'':' hidden'}>${rows.slice(RESULTS_VISIBLE).join('')}</div>
+      <button class="btn secondary results-more" type="button" data-results-toggle="${f}" data-extra="${extra}" aria-expanded="${expanded?'true':'false'}" aria-controls="results-extra-${f}">${expanded?'Mostra meno':'Mostra altri '+extra}</button>`:'')
+   :'<p class="note">Nessun distributore con questo prezzo.</p>';
+  return{html:`<div class="fuel-results" data-fuel-results="${f}">${bifuel?`<h3>${FUEL_LABEL[f]} ${modeFor(f)}</h3>`:''}${body}</div>`,
+   live:flist.length?`${flist.length} distributori ${FUEL_LABEL[f]} ${modeFor(f)} vicino a ${sel.comune}, ordinati per ${sortMode==='totale'?'costo totale stimato':sortMode}, primi ${Math.min(RESULTS_VISIBLE,flist.length)} visibili. Primo: ${flist[0].bandiera||'distributore'} ${flist[0].comune}, ${fmt(flist[0].prezzo)} ${u}, costo totale stimato ${fmt(flist[0].total,2)} euro.`:`Nessun distributore ${FUEL_LABEL[f]} ${modeFor(f)} vicino a ${sel.comune}.`};
+ });
+ $('#results-live').textContent=sections.map(x=>x.live).join(' ');
+ $('#results').innerHTML=sections.map(x=>x.html).join('');
+ document.querySelectorAll('[data-results-toggle]').forEach(btn=>btn.addEventListener('click',()=>{
+  const f=btn.dataset.resultsToggle;
+  const now=!expandedResults[f];
+  expandedResults[f]=now;
+  const extraEl=document.getElementById('results-extra-'+f);
+  if(extraEl)extraEl.hidden=!now;
+  btn.setAttribute('aria-expanded',now?'true':'false');
+  btn.textContent=now?'Mostra meno':'Mostra altri '+btn.dataset.extra;
+ }));
 }
-document.querySelectorAll('#fuels button').forEach(b=>b.onclick=()=>{fuel=b.dataset.f;
+document.querySelectorAll('#fuels button').forEach(b=>b.onclick=()=>{fuel=b.dataset.f;resetExpandedResults();
  syncSegUI();savePrefs();syncCarUI();render();});
-document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{modes[fuel]=b.dataset.m;
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{modes[fuel]=b.dataset.m;resetExpandedResults();
  syncSegUI();savePrefs();render();});
-document.querySelectorAll('#sorts button').forEach(b=>b.onclick=()=>{sortMode=b.dataset.s;
+document.querySelectorAll('#sorts button').forEach(b=>b.onclick=()=>{sortMode=b.dataset.s;resetExpandedResults();
  syncSegUI();render();});
 if(!(savedPrefs&&FUELS.includes(savedPrefs.fuel)))fuel=car.fuels[0].fuel;
 syncSegUI();
