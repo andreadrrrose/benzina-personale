@@ -1,13 +1,13 @@
 {
  "nome_progetto": "Benzina personale (uso personale)",
  "uso": "personale, non servizio pubblico/commerciale",
- "data_estrazione": "2026-12-10",
- "prezzi_in_vigore": "ore 8:00 del 2026-12-10",
+ "data_estrazione": "2026-12-11",
+ "prezzi_in_vigore": "ore 8:00 del 2026-12-11",
  "fonte": "MIMIT - Osservaprezzi carburanti (open data)",
  "licenza": "IODL 2.0",
  "url_dataset": "https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti",
- "righe_anagrafica_grezze": 23967,
- "impianti_anagrafica": 23963,
+ "righe_anagrafica_grezze": 23962,
+ "impianti_anagrafica": 23958,
  "impianti_esclusi_provincia_non_valida": 4,
  "province_non_valide_escluse": {
   "ANZIO": 1,
@@ -16,11 +16,11 @@
   "ZOCCA": 1
  },
  "righe_anagrafica_duplicate": 0,
- "impianti_con_coordinate": 23959,
+ "impianti_con_coordinate": 23954,
  "righe_anagrafica_riparate": 116,
- "impianti_con_prezzi": 21356,
+ "impianti_con_prezzi": 21351,
  "province_con_prezzi": 107,
- "comuni_con_impianti": 5245,
+ "comuni_con_impianti": 5244,
  "widget_province": [
   "TV",
   "VE",
@@ -30,18 +30,18 @@
   "PN",
   "UD"
  ],
- "widget_impianti": 1722,
+ "widget_impianti": 1720,
  "widget_comuni": 492,
  "file_provincia_stale_rimossi": [],
- "prezzi_grezzi": 92787,
+ "prezzi_grezzi": 92814,
  "prezzi_tenuti": 73294,
  "esclusioni": {
-  "esclusi_carburante_speciale": 18473,
+  "esclusi_carburante_speciale": 18489,
   "esclusi_prezzo_anomalo": 9,
   "esclusi_prezzo_anomalo_mediana": 63,
-  "esclusi_prezzo_vecchio": 815,
+  "esclusi_prezzo_vecchio": 828,
   "esclusi_provincia_non_valida": 13,
-  "esclusi_senza_anagrafica": 120
+  "esclusi_senza_anagrafica": 118
  },
  "dettaglio_anomali_mediana": {
   "benzina_self": 2,
