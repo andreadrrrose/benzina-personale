@@ -1,13 +1,13 @@
 {
  "nome_progetto": "Benzina personale (uso personale)",
  "uso": "personale, non servizio pubblico/commerciale",
- "data_estrazione": "2026-12-15",
- "prezzi_in_vigore": "ore 8:00 del 2026-12-15",
+ "data_estrazione": "2026-12-16",
+ "prezzi_in_vigore": "ore 8:00 del 2026-12-16",
  "fonte": "MIMIT - Osservaprezzi carburanti (open data)",
  "licenza": "IODL 2.0",
  "url_dataset": "https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti",
- "righe_anagrafica_grezze": 23972,
- "impianti_anagrafica": 23968,
+ "righe_anagrafica_grezze": 23976,
+ "impianti_anagrafica": 23972,
  "impianti_esclusi_provincia_non_valida": 4,
  "province_non_valide_escluse": {
   "ANZIO": 1,
@@ -16,11 +16,11 @@
   "ZOCCA": 1
  },
  "righe_anagrafica_duplicate": 0,
- "impianti_con_coordinate": 23964,
+ "impianti_con_coordinate": 23968,
  "righe_anagrafica_riparate": 116,
- "impianti_con_prezzi": 21348,
+ "impianti_con_prezzi": 21373,
  "province_con_prezzi": 107,
- "comuni_con_impianti": 5242,
+ "comuni_con_impianti": 5245,
  "widget_province": [
   "TV",
   "VE",
@@ -30,34 +30,34 @@
   "PN",
   "UD"
  ],
- "widget_impianti": 1718,
+ "widget_impianti": 1719,
  "widget_comuni": 492,
  "file_provincia_stale_rimossi": [],
- "prezzi_grezzi": 92797,
- "prezzi_tenuti": 73256,
+ "prezzi_grezzi": 92859,
+ "prezzi_tenuti": 73355,
  "esclusioni": {
-  "esclusi_carburante_speciale": 18482,
+  "esclusi_carburante_speciale": 18501,
   "esclusi_prezzo_anomalo": 9,
-  "esclusi_prezzo_anomalo_mediana": 65,
-  "esclusi_prezzo_vecchio": 854,
+  "esclusi_prezzo_anomalo_mediana": 68,
+  "esclusi_prezzo_vecchio": 795,
   "esclusi_provincia_non_valida": 13,
   "esclusi_senza_anagrafica": 118
  },
  "dettaglio_anomali_mediana": {
   "benzina_self": 3,
-  "benzina_servito": 7,
+  "benzina_servito": 8,
   "gasolio_self": 25,
   "gasolio_servito": 18,
   "gpl_servito": 1,
   "metano_self": 1,
-  "metano_servito": 10
+  "metano_servito": 12
  },
  "stats_esclusi_alti": {
   "soglia": "oltre 30% sopra la mediana del gruppo (gruppi con almeno 10 prezzi)",
   "per_livello": {
-   "nazionale": 49,
-   "province": 43,
-   "regioni": 47
+   "nazionale": 46,
+   "province": 41,
+   "regioni": 45
   }
  },
  "criteri_pulizia": {
@@ -88,7 +88,7 @@
    "gpl": "esclusi se oltre 25% sotto la mediana provinciale",
    "metano": "esclusi se oltre 30% sotto la mediana provinciale"
   },
-  "prezzi_anomali_esclusi": 65,
+  "prezzi_anomali_esclusi": 68,
   "statistiche": "mediana su tutti i prezzi del gruppo; media/min/max/n escludono i prezzi oltre il 30% sopra la mediana (contati in esclusi_alti, stazione mantenuta in lista)"
  }
 }
