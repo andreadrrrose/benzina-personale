@@ -1,8 +1,8 @@
 {
  "nome_progetto": "Benzina personale (uso personale)",
  "uso": "personale, non servizio pubblico/commerciale",
- "data_estrazione": "2026-12-18",
- "prezzi_in_vigore": "ore 8:00 del 2026-12-18",
+ "data_estrazione": "2026-12-19",
+ "prezzi_in_vigore": "ore 8:00 del 2026-12-19",
  "fonte": "MIMIT - Osservaprezzi carburanti (open data)",
  "licenza": "IODL 2.0",
  "url_dataset": "https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti",
@@ -18,9 +18,9 @@
  "righe_anagrafica_duplicate": 0,
  "impianti_con_coordinate": 23966,
  "righe_anagrafica_riparate": 116,
- "impianti_con_prezzi": 21379,
+ "impianti_con_prezzi": 21385,
  "province_con_prezzi": 107,
- "comuni_con_impianti": 5246,
+ "comuni_con_impianti": 5247,
  "widget_province": [
   "TV",
   "VE",
@@ -30,23 +30,23 @@
   "PN",
   "UD"
  ],
- "widget_impianti": 1719,
- "widget_comuni": 492,
+ "widget_impianti": 1718,
+ "widget_comuni": 491,
  "file_provincia_stale_rimossi": [],
- "prezzi_grezzi": 92888,
- "prezzi_tenuti": 73372,
+ "prezzi_grezzi": 92850,
+ "prezzi_tenuti": 73393,
  "esclusioni": {
-  "esclusi_carburante_speciale": 18522,
+  "esclusi_carburante_speciale": 18508,
   "esclusi_prezzo_anomalo": 9,
-  "esclusi_prezzo_anomalo_mediana": 70,
-  "esclusi_prezzo_vecchio": 784,
+  "esclusi_prezzo_anomalo_mediana": 69,
+  "esclusi_prezzo_vecchio": 740,
   "esclusi_provincia_non_valida": 13,
   "esclusi_senza_anagrafica": 118
  },
  "dettaglio_anomali_mediana": {
   "benzina_self": 3,
   "benzina_servito": 10,
-  "gasolio_self": 24,
+  "gasolio_self": 23,
   "gasolio_servito": 18,
   "gpl_servito": 1,
   "metano_self": 1,
@@ -55,9 +55,9 @@
  "stats_esclusi_alti": {
   "soglia": "oltre 30% sopra la mediana del gruppo (gruppi con almeno 10 prezzi)",
   "per_livello": {
-   "nazionale": 45,
-   "province": 41,
-   "regioni": 45
+   "nazionale": 44,
+   "province": 40,
+   "regioni": 44
   }
  },
  "criteri_pulizia": {
@@ -88,7 +88,7 @@
    "gpl": "esclusi se oltre 25% sotto la mediana provinciale",
    "metano": "esclusi se oltre 30% sotto la mediana provinciale"
   },
-  "prezzi_anomali_esclusi": 70,
+  "prezzi_anomali_esclusi": 69,
   "statistiche": "mediana su tutti i prezzi del gruppo; media/min/max/n escludono i prezzi oltre il 30% sopra la mediana (contati in esclusi_alti, stazione mantenuta in lista)"
  }
 }
