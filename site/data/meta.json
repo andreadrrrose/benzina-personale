@@ -1,8 +1,8 @@
 {
  "nome_progetto": "Benzina personale (uso personale)",
  "uso": "personale, non servizio pubblico/commerciale",
- "data_estrazione": "2026-12-20",
- "prezzi_in_vigore": "ore 8:00 del 2026-12-20",
+ "data_estrazione": "2026-12-21",
+ "prezzi_in_vigore": "ore 8:00 del 2026-12-21",
  "fonte": "MIMIT - Osservaprezzi carburanti (open data)",
  "licenza": "IODL 2.0",
  "url_dataset": "https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti",
@@ -18,9 +18,9 @@
  "righe_anagrafica_duplicate": 0,
  "impianti_con_coordinate": 23966,
  "righe_anagrafica_riparate": 116,
- "impianti_con_prezzi": 21362,
+ "impianti_con_prezzi": 21340,
  "province_con_prezzi": 107,
- "comuni_con_impianti": 5245,
+ "comuni_con_impianti": 5243,
  "widget_province": [
   "TV",
   "VE",
@@ -30,22 +30,22 @@
   "PN",
   "UD"
  ],
- "widget_impianti": 1718,
- "widget_comuni": 491,
+ "widget_impianti": 1717,
+ "widget_comuni": 490,
  "file_provincia_stale_rimossi": [],
- "prezzi_grezzi": 92863,
- "prezzi_tenuti": 73307,
+ "prezzi_grezzi": 92848,
+ "prezzi_tenuti": 73242,
  "esclusioni": {
   "esclusi_carburante_speciale": 18510,
   "esclusi_prezzo_anomalo": 9,
-  "esclusi_prezzo_anomalo_mediana": 69,
-  "esclusi_prezzo_vecchio": 837,
+  "esclusi_prezzo_anomalo_mediana": 67,
+  "esclusi_prezzo_vecchio": 889,
   "esclusi_provincia_non_valida": 13,
   "esclusi_senza_anagrafica": 118
  },
  "dettaglio_anomali_mediana": {
   "benzina_self": 3,
-  "benzina_servito": 11,
+  "benzina_servito": 9,
   "gasolio_self": 23,
   "gasolio_servito": 18,
   "gpl_servito": 1,
@@ -88,7 +88,7 @@
    "gpl": "esclusi se oltre 25% sotto la mediana provinciale",
    "metano": "esclusi se oltre 30% sotto la mediana provinciale"
   },
-  "prezzi_anomali_esclusi": 69,
+  "prezzi_anomali_esclusi": 67,
   "statistiche": "mediana su tutti i prezzi del gruppo; media/min/max/n escludono i prezzi oltre il 30% sopra la mediana (contati in esclusi_alti, stazione mantenuta in lista)"
  }
 }
